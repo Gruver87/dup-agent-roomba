@@ -13,6 +13,14 @@ No accounts. No API keys. No cloud. Windows-first.
 [DUP Labs](https://github.com/Gruver87) · MIT · v0.5.5  
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
+### Cinema (Presenter)
+
+[![Watch Roomba cinema EN](https://raw.githubusercontent.com/Gruver87/dup-presenter/main/docs/media/dup-agent-roomba-cinema-en-thumb.jpg)](https://github.com/Gruver87/dup-presenter/releases/download/media-dup-agent-roomba-cinema/dup-agent-roomba-cinema-en.mp4)
+
+Flagship trailer (EN/RU, 1080p, Media QA `hard_fails=0`) rendered by [`dup-presenter`](https://github.com/Gruver87/dup-presenter):  
+[**`media-dup-agent-roomba-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema).  
+**Honesty:** cleaning ≠ readiness grade / ≠ PASS. Dry-run first.
+
 ## Простая установка (Windows)
 
 ### Вариант A — один клик (есть Python 3.11+)
