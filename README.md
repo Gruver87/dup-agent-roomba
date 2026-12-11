@@ -1,5 +1,11 @@
 # DUP Agent Roomba
 
+<p align="center">
+  <a href="https://github.com/Gruver87/dup-agent-roomba">
+    <img src="https://raw.githubusercontent.com/Gruver87/Gruver87/main/assets/card-dup-agent-roomba.png" alt="dup-agent-roomba — Universal Local Cleaner for AI Disk Junk" width="880" />
+  </a>
+</p>
+
 **Universal local cleaner for AI/agent disk junk.**  
 Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
 No accounts. No API keys. No cloud. Windows-first.
