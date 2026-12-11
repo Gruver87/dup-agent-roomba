@@ -95,17 +95,22 @@ class DockerAdapter:
         if not shutil.which("docker"):
             return AdapterResult(ok=False, dry_run=dry_run, message="docker CLI not found")
 
-        # Only builder cache — never volume prune
+        # Only builder cache — never volume prune.
+        # `docker builder prune --dry-run` is not portable; preview via system df.
         if dry_run:
-            proc = self._cli("builder", "prune", "--dry-run")
-            # older docker may not support --dry-run
-            details = [(proc.stdout or proc.stderr or "").strip()[:2000] or "WOULD docker builder prune"]
+            details: list[str] = [
+                "WOULD docker builder prune -f (no volumes; dry-run flag not assumed)",
+            ]
+            df = self._cli("system", "df")
+            text = (df.stdout or df.stderr or "").strip()[:2000]
+            if text:
+                details.append(text)
             if item_ids:
                 details.append(f"item filter ignored for docker-builder: {item_ids}")
             return AdapterResult(
                 ok=True,
                 dry_run=True,
-                message="WOULD docker builder prune (no volumes)",
+                message="WOULD docker builder prune (preview via docker system df)",
                 details=tuple(details),
                 used_vendor_cli=True,
             )

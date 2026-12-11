@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from agent_roomba.safety import drop_nested
+from agent_roomba.safety import SafetyError, drop_nested, validate_catalog_root
 
 
 @dataclass(frozen=True)
@@ -474,8 +474,13 @@ def all_target_ids() -> list[str]:
     return [t.id for t in TARGETS]
 
 
-def resolve_existing(target: TargetDef) -> list[Path]:
-    """Return existing, unique, de-nested paths for a target."""
+def iter_catalog_roots(target: TargetDef) -> list[Path]:
+    """
+    Structurally validated catalog roots (exist or not).
+
+    Env overrides that point at Desktop/Documents/… or wrong leaf names are
+    dropped (fail-closed). Used as the independent allow-list for purge.
+    """
     seen: set[str] = set()
     out: list[Path] = []
     for p in target.resolve():
@@ -485,10 +490,18 @@ def resolve_existing(target: TargetDef) -> list[Path]:
             expanded = p.expanduser()
         except OSError:
             continue
-        key = str(expanded).lower()
+        try:
+            validated = validate_catalog_root(expanded, target_id=target.id)
+        except SafetyError:
+            continue
+        key = str(validated).lower()
         if key in seen:
             continue
         seen.add(key)
-        if expanded.exists():
-            out.append(expanded)
+        out.append(validated)
     return drop_nested(out)
+
+
+def resolve_existing(target: TargetDef) -> list[Path]:
+    """Return existing, unique, de-nested, structurally safe paths for a target."""
+    return [p for p in iter_catalog_roots(target) if p.exists()]

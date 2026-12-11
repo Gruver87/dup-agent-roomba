@@ -115,8 +115,10 @@ $startCmd
 $desktopBat = Join-Path $desktop "Agent Roomba.bat"
 $menuBat = Join-Path $startMenu "Agent Roomba.bat"
 if (-not $NoShortcut) {
-    Set-Content -Path $desktopBat -Value $batBody -Encoding ASCII
-    Set-Content -Path $menuBat -Value $batBody -Encoding ASCII
+    # UTF-8 with BOM so RU usernames in paths survive cmd.exe
+    $utf8Bom = New-Object System.Text.UTF8Encoding $true
+    [System.IO.File]::WriteAllText($desktopBat, $batBody, $utf8Bom)
+    [System.IO.File]::WriteAllText($menuBat, $batBody, $utf8Bom)
     Write-Host "Shortcut: $desktopBat" -ForegroundColor Green
     Write-Host "Start Menu: $menuBat" -ForegroundColor Green
 }

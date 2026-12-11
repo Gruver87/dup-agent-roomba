@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agent Roomba — console 0.5.5</title>
+  <title>Agent Roomba — console 0.5.6</title>
+  <meta name="roomba-token" content="__ROOMBA_TOKEN__" />
   <style>
     :root {
       --bg: #0f1419;
@@ -535,7 +536,7 @@
       });
       document.getElementById("langRu").classList.toggle("active", lang === "ru");
       document.getElementById("langEn").classList.toggle("active", lang === "en");
-      document.title = "Agent Roomba — " + t("title_console") + " 0.5.5";
+      document.title = "Agent Roomba — " + t("title_console") + " 0.5.6";
       if (busyCount === 0) {
         document.getElementById("status").textContent = t("status_ready");
       }
@@ -609,12 +610,23 @@
       tick();
     }
 
+    function roombaToken() {
+      var meta = document.querySelector('meta[name="roomba-token"]');
+      return (meta && meta.getAttribute("content")) || "";
+    }
+
     function api(path, opts, timeoutMs) {
       opts = opts || {};
       timeoutMs = timeoutMs || 120000;
       var ctrl = new AbortController();
       var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
       opts.signal = ctrl.signal;
+      var method = (opts.method || "GET").toUpperCase();
+      opts.headers = opts.headers || {};
+      if (method !== "GET" && method !== "HEAD") {
+        opts.headers["Content-Type"] = "application/json";
+        opts.headers["X-Roomba-Token"] = roombaToken();
+      }
       return fetch(path, opts).then(function (res) {
         return res.json().then(function (data) {
           if (!res.ok) {
@@ -889,10 +901,22 @@
       flash(dryRun ? t("flash_preview") : t("flash_clean"));
       var req;
       if (p.kind === "recycle") {
+        var phrase = "";
+        if (!dryRun) {
+          phrase = window.prompt(
+            lang === "en"
+              ? "Type RECYCLE or EMPTY to permanently empty the Recycle Bin (includes non-AI files):"
+              : "Введите КОРЗИНА чтобы очистить Корзину безвозвратно (и не-AI файлы тоже):",
+            ""
+          ) || "";
+        }
         req = api("/api/recycle/empty", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dry_run: dryRun, confirm_yes: !dryRun })
+          body: JSON.stringify({
+            dry_run: dryRun,
+            confirm_yes: !dryRun,
+            confirm_phrase: phrase
+          })
         }, 60000);
       } else {
         var body = {

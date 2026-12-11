@@ -17,8 +17,8 @@ def test_purge_docker_blocked():
 
 
 def test_purge_requires_yes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    cache = tmp_path / "pip-cache"
-    cache.mkdir()
+    cache = tmp_path / "a" / "b" / "cache"
+    cache.mkdir(parents=True)
     fake = TargetDef(
         id="pip",
         title="pip",
@@ -27,13 +27,19 @@ def test_purge_requires_yes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         resolve=lambda: [cache],
     )
     monkeypatch.setattr("agent_roomba.purge.get_target", lambda tid: fake if tid == "pip" else None)
+    monkeypatch.setattr(
+        "agent_roomba.purge.iter_catalog_roots", lambda t: [cache.resolve()]
+    )
+    monkeypatch.setattr(
+        "agent_roomba.purge.resolve_existing", lambda t: [cache.resolve()]
+    )
     with pytest.raises(PurgeError, match="--yes"):
         purge_target("pip", dry_run=False, confirm_yes=False, use_adapter=False)
 
 
 def test_high_risk_needs_confirm_id(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    cache = tmp_path / "models"
-    cache.mkdir()
+    cache = tmp_path / "a" / "b" / "models"
+    cache.mkdir(parents=True)
     fake = TargetDef(
         id="comfyui",
         title="comfy",
@@ -44,6 +50,12 @@ def test_high_risk_needs_confirm_id(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     )
     monkeypatch.setattr(
         "agent_roomba.purge.get_target", lambda tid: fake if tid == "comfyui" else None
+    )
+    monkeypatch.setattr(
+        "agent_roomba.purge.iter_catalog_roots", lambda t: [cache.resolve()]
+    )
+    monkeypatch.setattr(
+        "agent_roomba.purge.resolve_existing", lambda t: [cache.resolve()]
     )
     with pytest.raises(PurgeError, match="confirm-id"):
         purge_target(
@@ -56,8 +68,8 @@ def test_high_risk_needs_confirm_id(monkeypatch: pytest.MonkeyPatch, tmp_path: P
 
 
 def test_purge_dry_run_and_real(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    cache = tmp_path / "pip-cache"
-    cache.mkdir()
+    cache = tmp_path / "a" / "b" / "cache"
+    cache.mkdir(parents=True)
     (cache / "wheel.dat").write_bytes(b"x" * 100)
 
     fake = TargetDef(
@@ -68,6 +80,12 @@ def test_purge_dry_run_and_real(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         resolve=lambda: [cache],
     )
     monkeypatch.setattr("agent_roomba.purge.get_target", lambda tid: fake if tid == "pip" else None)
+    monkeypatch.setattr(
+        "agent_roomba.purge.iter_catalog_roots", lambda t: [cache.resolve()]
+    )
+    monkeypatch.setattr(
+        "agent_roomba.purge.resolve_existing", lambda t: [cache.resolve()]
+    )
 
     dry = purge_target("pip", dry_run=True, confirm_yes=False, use_adapter=False)
     assert dry.dry_run is True

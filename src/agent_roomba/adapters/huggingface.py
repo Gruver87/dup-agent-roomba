@@ -11,6 +11,7 @@ from pathlib import Path
 from agent_roomba.adapters.base import AdapterResult
 from agent_roomba.ageutil import age_days, newest_mtime, stale_label
 from agent_roomba.fsutil import RemoveError, remove_path
+from agent_roomba.guards import assert_not_credential
 from agent_roomba.sizes import measure_path
 
 
@@ -129,8 +130,9 @@ class HuggingFaceAdapter:
                     details.append(
                         f"hf cache rm {rid}: FAIL {(proc.stderr or proc.stdout).strip()}"
                     )
+            ok = not any("FAIL" in d for d in details)
             return AdapterResult(
-                ok=True,
+                ok=ok,
                 dry_run=dry_run,
                 message="hf cache rm finished",
                 details=tuple(details),
@@ -170,6 +172,15 @@ class HuggingFaceAdapter:
                 details.append(f"skip unknown hf id: {rid}")
                 continue
             path = Path(meta["path"])
+            try:
+                assert_not_credential(path)
+                # Must stay under hub root (never env escape to Documents)
+                hub = _hub_dir().resolve()
+                resolved = path.resolve()
+                resolved.relative_to(hub)
+            except (PermissionError, ValueError, OSError) as exc:
+                details.append(f"skip unsafe hf path {path}: {exc}")
+                continue
             freed += int(meta.get("bytes") or 0)
             if dry_run:
                 details.append(f"WOULD remove {path}")
@@ -179,8 +190,11 @@ class HuggingFaceAdapter:
                 details.append(f"removed ({mode}): {path}")
             except RemoveError as exc:
                 details.append(str(exc))
+        ok = not any(
+            ("FAIL" in d) or d.startswith("skip unsafe") for d in details
+        ) or any(d.startswith("removed") or d.startswith("WOULD") for d in details)
         return AdapterResult(
-            ok=True,
+            ok=ok,
             dry_run=dry_run,
             message="huggingface folder fallback finished",
             freed_hint_bytes=freed,

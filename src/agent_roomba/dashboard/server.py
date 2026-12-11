@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +28,19 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 _scan_lock = threading.Lock()
 _last_scan: dict[str, Any] | None = None
+# Per-process CSRF token for mutating POSTs (injected into index.html).
+_DASH_TOKEN: str = secrets.token_urlsafe(24)
+
+
+def _loopback_origin(value: str) -> bool:
+    v = (value or "").strip().lower()
+    if not v:
+        return True  # same-origin navigations may omit Origin
+    return (
+        v.startswith("http://127.0.0.1")
+        or v.startswith("http://localhost")
+        or v.startswith("http://[::1]")
+    )
 
 PLAIN_RU = {
     "ollama": "Локальные нейросети Ollama (большие файлы)",
@@ -398,6 +412,9 @@ def _purge_payload(body: dict) -> tuple[dict, int]:
     if result.errors:
         note_ru += " Есть ошибки — смотри журнал."
         note_en += " Some errors — see the journal."
+    if result.partial:
+        note_ru += " Частично."
+        note_en += " Partial."
     return {
         "ok": True,
         "dry_run": result.dry_run,
@@ -409,6 +426,7 @@ def _purge_payload(body: dict) -> tuple[dict, int]:
         "remove_mode": result.remove_mode,
         "used_vendor_cli": result.used_vendor_cli,
         "audit_path": result.audit_path,
+        "partial": result.partial,
         "guard": guard,
         "note_ru": note_ru,
         "note_en": note_en,
@@ -431,6 +449,26 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _refuse_mutation(self, message: str, code: int = 403) -> None:
+        status, payload, ctype = _json_bytes({"ok": False, "error": message}, code)
+        self._send(status, payload, ctype)
+
+    def _check_mutation_headers(self) -> str | None:
+        """Return error message if POST is not allowed; None if OK."""
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            return "Content-Type must be application/json"
+        token = self.headers.get("X-Roomba-Token") or ""
+        if not token or not secrets.compare_digest(token, _DASH_TOKEN):
+            return "missing or invalid X-Roomba-Token"
+        origin = self.headers.get("Origin") or ""
+        referer = self.headers.get("Referer") or ""
+        if origin and not _loopback_origin(origin):
+            return "Origin not allowed (localhost only)"
+        if referer and not _loopback_origin(referer):
+            return "Referer not allowed (localhost only)"
+        return None
+
     def _read_json(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0:
@@ -451,12 +489,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             index = STATIC_DIR / "index.html"
-            body = index.read_bytes()
+            html = index.read_text(encoding="utf-8")
+            html = html.replace("__ROOMBA_TOKEN__", _DASH_TOKEN)
+            body = html.encode("utf-8")
             self._send(200, body, "text/html; charset=utf-8")
             return
         if path == "/api/health":
             status, body, ctype = _json_bytes(
-                {"ok": True, "version": __version__, "bind": "127.0.0.1"}
+                {
+                    "ok": True,
+                    "version": __version__,
+                    "bind": "127.0.0.1",
+                    "csrf": True,
+                }
             )
             self._send(status, body, ctype)
             return
@@ -528,6 +573,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
+        bad = self._check_mutation_headers()
+        if bad:
+            self._refuse_mutation(bad, 403)
+            return
         try:
             body = self._read_json()
         except ValueError as exc:
@@ -550,6 +599,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/recycle/empty":
             dry_run = bool(body.get("dry_run", True))
             confirm_yes = bool(body.get("confirm_yes", False))
+            confirm_phrase = str(body.get("confirm_phrase") or "").strip()
+            if not dry_run:
+                # Fail-closed: emptying Recycle Bin is global and irreversible.
+                if confirm_phrase.upper() not in {"КОРЗИНА", "RECYCLE", "EMPTY"}:
+                    status, payload, ctype = _json_bytes(
+                        {
+                            "ok": False,
+                            "error": (
+                                "refuse empty recycle without confirm_phrase "
+                                "КОРЗИНА / RECYCLE / EMPTY "
+                                "(deletes non-AI files too)"
+                            ),
+                        },
+                        400,
+                    )
+                    self._send(status, payload, ctype)
+                    return
             try:
                 result = empty_recycle_bin(dry_run=dry_run, confirm_yes=confirm_yes)
             except RecycleError as exc:
@@ -571,9 +637,11 @@ def run_dashboard(
     port: int = 8788,
     open_browser: bool = True,
 ) -> int:
+    global _DASH_TOKEN
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("dashboard binds localhost only (refuse non-local host)")
 
+    _DASH_TOKEN = secrets.token_urlsafe(24)
     httpd = ThreadingHTTPServer((host, port), DashboardHandler)
     url = f"http://{host}:{port}/"
     print("=" * 64)

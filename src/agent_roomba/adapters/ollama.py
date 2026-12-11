@@ -11,6 +11,7 @@ from pathlib import Path
 from agent_roomba.adapters.base import AdapterResult
 from agent_roomba.ageutil import age_days, newest_mtime, stale_label
 from agent_roomba.fsutil import RemoveError, remove_path
+from agent_roomba.guards import assert_not_credential
 from agent_roomba.sizes import measure_path
 
 
@@ -154,6 +155,12 @@ class OllamaAdapter:
                         freed += p.stat().st_size
                     except OSError:
                         pass
+                    try:
+                        assert_not_credential(p)
+                        p.resolve().relative_to(_models_root().resolve())
+                    except (PermissionError, ValueError, OSError) as exc:
+                        details.append(f"skip unsafe partial {p.name}: {exc}")
+                        continue
                     if dry_run:
                         details.append(f"WOULD remove partial {p.name}")
                     else:
@@ -227,8 +234,9 @@ class OllamaAdapter:
                 err = (proc.stderr or proc.stdout or "").strip()
                 details.append(f"ollama rm {mid}: FAIL {err}")
 
+        ok = not any("FAIL" in d for d in details)
         return AdapterResult(
-            ok=True,
+            ok=ok,
             dry_run=dry_run,
             message="ollama adapter finished",
             freed_hint_bytes=freed,

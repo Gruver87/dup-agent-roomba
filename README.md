@@ -10,7 +10,7 @@
 Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
 No accounts. No API keys. No cloud. Windows-first.
 
-[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.5  
+[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.6  
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
 ### Cinema (Presenter)
@@ -82,7 +82,9 @@ agent-roomba mcp
 | Recycle Bin default | `--force-hard` for permanent |
 | Vendor adapters | `ollama rm`, `hf cache`, `pip/uv/npm`, `docker builder prune` |
 | Running-app guard | Refuse / confirm while app may be open |
-| Credential deny | Refuse `.env` / `.ssh` / key-like paths |
+| Credential deny | Refuse credential-like roots and skip credential-named children |
+| Catalog leaves | Env roots (`HF_HOME`, …) must look like caches; profile folders refused |
+| Dashboard CSRF | Localhost only; mutating POSTs need `X-Roomba-Token` |
 | Report-only | `docker-wsl` never deleted; remote `DOCKER_HOST` refused |
 | Audit | `~/.agent-roomba/audit.jsonl` |
 
