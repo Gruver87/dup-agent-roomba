@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Roomba — console 0.5.5</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a222c;
+      --panel2: #232d3a;
+      --text: #e8eef4;
+      --muted: #8b9bb0;
+      --accent: #3d9cf0;
+      --ok: #3ecf8e;
+      --warn: #f0b429;
+      --danger: #f07178;
+      --line: #2c3a4a;
+      --font: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: radial-gradient(1200px 600px at 10% -10%, #1a3050 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 1.25rem 1.5rem 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin-top: 0.25rem; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .lang-switch { display: inline-flex; gap: 4px; }
+    .lang-switch button {
+      padding: 0.4rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .lang-switch button.active {
+      background: var(--accent);
+      color: #041018;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      cursor: pointer;
+      background: var(--panel2);
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #041018; font-weight: 600; }
+    button.ok { background: var(--ok); color: #062416; font-weight: 600; }
+    button.danger { background: var(--danger); color: #1a0505; font-weight: 600; }
+    button.warn { background: var(--warn); color: #1a1405; font-weight: 600; }
+    button:active { transform: scale(0.98); }
+    main { padding: 1rem 1.5rem 2.5rem; display: grid; gap: 1rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .stat .label { color: var(--muted); font-size: 0.8rem; }
+    .stat .value { font-size: 1.35rem; font-weight: 700; margin-top: 0.2rem; }
+    .banner {
+      background: #1e3a2f;
+      border: 1px solid #2f6b52;
+      color: #c8f0dc;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      transition: background 0.2s;
+    }
+    .banner.flash { background: #1a4a70; border-color: #3d9cf0; color: #d7ecff; }
+    .banner.warn { background: #3a3218; border-color: #6b5a22; color: #f5e6b8; }
+    .legend {
+      display: grid;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 0.25rem 0.15rem;
+    }
+    .legend b.safe { color: var(--ok); }
+    .legend b.review { color: var(--warn); }
+    .legend b.report { color: var(--danger); }
+    section.panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    section.panel.safe-panel { border-color: #2f6b52; }
+    section.panel h2 {
+      margin: 0;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .hint { color: var(--muted); font-size: 0.82rem; font-weight: 400; }
+    .calm {
+      margin-top: 0.35rem;
+      padding: 0.45rem 0.55rem;
+      border-radius: 8px;
+      background: #143528;
+      color: #b7efd0;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+    .calm.review { background: #3a3218; color: #f5e6b8; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 0.7rem 1rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge.safe { background: #1d4a36; color: var(--ok); }
+    .badge.review { background: #4a3c14; color: var(--warn); }
+    .badge.report { background: #4a2024; color: var(--danger); }
+    .paths { color: var(--muted); font-size: 0.78rem; word-break: break-all; }
+    .row-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    #status { color: var(--muted); font-size: 0.85rem; min-height: 1.2em; }
+    #busybar {
+      display: none;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      background-size: 40% 100%;
+      animation: slide 1s linear infinite;
+    }
+    #busybar.on { display: block; }
+    @keyframes slide {
+      from { background-position: -40% 0; }
+      to { background-position: 140% 0; }
+    }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 0;
+      max-width: 520px;
+      width: calc(100% - 2rem);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.55); }
+    .dlg { padding: 1.15rem 1.25rem 1.25rem; }
+    .dlg h3 { margin: 0 0 0.5rem; }
+    .dlg .box {
+      border-radius: 10px;
+      padding: 0.75rem 0.85rem;
+      margin: 0 0 1rem;
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+    .dlg .box.safe { background: #143528; border: 1px solid #2f6b52; color: #c8f0dc; }
+    .dlg .box.review { background: #3a3218; border: 1px solid #6b5a22; color: #f5e6b8; }
+    .dlg .row { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+    #log {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow: auto;
+      background: #0b1015;
+      margin: 0;
+      padding: 0.75rem 1rem;
+      color: #9fb2c7;
+    }
+    .empty { padding: 1rem; color: var(--muted); }
+    #toast {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      background: #1a4a70;
+      color: #fff;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      display: none;
+      z-index: 9999;
+      max-width: min(420px, 90vw);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    #toast.on { display: block; }
+  </style>
+</head>
+<body>
+  <div id="busybar"></div>
+  <div id="toast"></div>
+  <header>
+    <div>
+      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span style="color:#8b9bb0;font-size:0.85rem">v0.5.5</span></h1>
+      <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.</div>
+      <div id="status" data-i18n="status_start">Старт…</div>
+      <div id="scanProgress" class="sub" style="margin-top:0.35rem"></div>
+    </div>
+    <div class="actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="langRu" data-lang="ru">RU</button>
+        <button type="button" id="langEn" data-lang="en">EN</button>
+      </div>
+      <button type="button" id="btnDoctor" onclick="window.RR.doctor()" data-i18n="btn_doctor">Что есть</button>
+      <button type="button" class="primary" id="btnScan" onclick="window.RR.scan()" data-i18n="btn_scan">Сканировать</button>
+      <button type="button" id="btnModels" onclick="window.RR.models()" data-i18n="btn_models">Модели</button>
+      <button type="button" id="btnHistory" onclick="window.RR.history()" data-i18n="btn_history">История</button>
+      <button type="button" id="btnRecycleInfo" onclick="window.RR.recycle()" data-i18n="btn_recycle">Корзина</button>
+      <button type="button" class="warn" id="btnRecycleEmpty" onclick="window.RR.emptyRecycle()" data-i18n="btn_empty_recycle">Очистить Корзину</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner" id="banner" data-i18n="banner_default">Если кнопки «молчат» — смотри Журнал внизу и полоску статуса.</div>
+    <div class="legend" id="legend">
+      <div><b class="safe" data-i18n="leg_safe_b">Безопасно</b> <span data-i18n="leg_safe">— кэши. Можно чистить спокойно.</span></div>
+      <div><b class="review" data-i18n="leg_review_b">Просмотр</b> <span data-i18n="leg_review">— модели/логи. Можно, но пропадут с диска.</span></div>
+      <div><b class="report" data-i18n="leg_report_b">Только отчёт</b> <span data-i18n="leg_report">— удаления нет.</span></div>
+    </div>
+
+    <div class="hero">
+      <div class="stat"><div class="label" data-i18n="stat_total">Всего найдено</div><div class="value" id="statTotal">—</div></div>
+      <div class="stat"><div class="label" data-i18n="stat_free">Можно освободить</div><div class="value" id="statFree">—</div></div>
+      <div class="stat"><div class="label" data-i18n="stat_present">Целей на диске</div><div class="value" id="statPresent">—</div></div>
+      <div class="stat"><div class="label" data-i18n="stat_recycle">Корзина Windows</div><div class="value" id="statRecycle" style="font-size:1.1rem">—</div></div>
+      <div class="stat"><div class="label" data-i18n="stat_history">Освобождено (audit)</div><div class="value" id="statHistory" style="font-size:1.1rem">—</div></div>
+    </div>
+
+    <section class="panel safe-panel" id="secSafe">
+      <h2><span data-i18n="sec_safe">Можно чистить спокойно</span> <span class="hint" data-i18n="sec_safe_h">зелёные кнопки</span></h2>
+      <div id="tblSafe"><div class="empty" data-i18n="empty_scan">Жми «Сканировать»</div></div>
+    </section>
+    <section class="panel" id="secReview">
+      <h2><span data-i18n="sec_review">Нужен просмотр</span> <span class="hint" data-i18n="sec_review_h">модели / логи</span></h2>
+      <div id="tblReview"><div class="empty" data-i18n="empty_wait">Жди скан</div></div>
+    </section>
+    <section class="panel" id="secReport">
+      <h2><span data-i18n="sec_report">Только смотреть</span> <span class="hint" data-i18n="sec_report_h">без удаления</span></h2>
+      <div id="tblReport"><div class="empty" data-i18n="empty_wait">Жди скан</div></div>
+    </section>
+    <section class="panel" id="secModels">
+      <h2><span data-i18n="sec_models">Модели</span> <span class="hint" data-i18n="sec_models_h">Ollama / HF · давность</span></h2>
+      <div id="tblModels"><div class="empty" data-i18n="empty_models">Жми «Модели»</div></div>
+    </section>
+    <section class="panel" id="secHistory">
+      <h2><span data-i18n="sec_history">История очистки</span> <span class="hint" data-i18n="sec_history_h">из audit.jsonl</span></h2>
+      <div id="tblHistory"><div class="empty" data-i18n="empty_history">Жми «История»</div></div>
+    </section>
+    <section class="panel" id="secLog">
+      <h2 data-i18n="sec_log">Журнал (сюда пишется каждый клик)</h2>
+      <pre id="log">…</pre>
+    </section>
+  </main>
+
+  <dialog id="dlg">
+    <div class="dlg">
+      <h3 id="dlgTitle">…</h3>
+      <div class="box safe" id="dlgBox">…</div>
+      <div class="row">
+        <button type="button" onclick="window.RR.dlgCancel()" data-i18n="dlg_cancel">Отмена</button>
+        <button type="button" class="ok" onclick="window.RR.dlgPreview()" data-i18n="dlg_preview">Только превью</button>
+        <button type="button" class="danger" id="dlgYes" onclick="window.RR.dlgYes()">…</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+  (function () {
+    "use strict";
+    var I18N = {
+      ru: {
+        title_console: "консоль",
+        subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.",
+        status_start: "Старт…",
+        status_busy: "Работаю…",
+        status_ready: "Готово · v0.5.5",
+        btn_doctor: "Что есть",
+        btn_scan: "Сканировать",
+        btn_models: "Модели",
+        btn_history: "История",
+        btn_recycle: "Корзина",
+        btn_empty_recycle: "Очистить Корзину",
+        banner_default: "Если кнопки «молчат» — смотри Журнал внизу и полоску статуса.",
+        leg_safe_b: "Безопасно",
+        leg_safe: "— кэши. Можно чистить спокойно.",
+        leg_review_b: "Просмотр",
+        leg_review: "— модели/логи. Можно, но пропадут с диска.",
+        leg_report_b: "Только отчёт",
+        leg_report: "— удаления нет.",
+        stat_total: "Всего найдено",
+        stat_free: "Можно освободить",
+        stat_present: "Целей на диске",
+        stat_recycle: "Корзина Windows",
+        stat_history: "Освобождено (audit)",
+        sec_safe: "Можно чистить спокойно",
+        sec_safe_h: "зелёные кнопки",
+        sec_review: "Нужен просмотр",
+        sec_review_h: "модели / логи",
+        sec_report: "Только смотреть",
+        sec_report_h: "без удаления",
+        sec_models: "Модели",
+        sec_models_h: "Ollama / HF · давность",
+        sec_history: "История очистки",
+        sec_history_h: "из audit.jsonl",
+        sec_log: "Журнал (сюда пишется каждый клик)",
+        empty_scan: "Жми «Сканировать»",
+        empty_wait: "Жди скан",
+        empty_models: "Жми «Модели»",
+        empty_history: "Жми «История»",
+        empty_group: "Ничего в этой группе",
+        empty_models_none: "Моделей не видно",
+        empty_history_none: "Пока пусто — сделай очистку",
+        th_size: "Размер",
+        th_what: "Что это",
+        th_action: "Действие",
+        th_model: "Модель / давность",
+        th_when: "Когда",
+        th_event: "Событие",
+        badge_safe: "спокойно",
+        badge_review: "просмотр",
+        badge_report: "не удаляем",
+        view_only: "только смотреть",
+        btn_preview: "Превью",
+        btn_clean_safe: "Чистить спокойно",
+        btn_clean: "Очистить",
+        btn_del_model: "Удалить модель",
+        nearly_empty: "Почти пусто ({size}). Очистка уберёт крошки; цифра и так крошечная.",
+        more_paths: "… ещё {n}",
+        age_days: "{n} дн · {stale}",
+        age_unknown: "возраст ?",
+        dlg_cancel: "Отмена",
+        dlg_preview: "Только превью",
+        dlg_yes_safe: "Да, чистить спокойно",
+        dlg_yes: "Да, очистить",
+        dlg_yes_model: "Да, удалить модель",
+        dlg_yes_recycle: "Да, очистить Корзину",
+        dlg_yes_force: "Да, всё равно очистить",
+        dlg_title_confirm: "Подтверждение",
+        dlg_title_preview: "Превью: {id}",
+        dlg_title_safe: "Чистить спокойно: {id}",
+        dlg_title_clean: "Очистить: {id}",
+        dlg_title_model: "Модель: {id}",
+        dlg_title_recycle: "Очистить Корзину Windows",
+        dlg_title_guard: "Приложение запущено",
+        dlg_preview_body: "Только план. Файлы не трогаем.",
+        dlg_safe_body: "<b>Можно не бояться.</b><br>{calm}<br><br>Уйдёт в Корзину Windows.",
+        dlg_review_body: "<b>Можно, но учти:</b><br>{calm}",
+        dlg_recycle_body: "<b>Внимание:</b> очистка Корзины — навсегда. Это не кэш AI.",
+        dlg_model_body: "Удалить модель <b>{id}</b> через {adapter}?",
+        dlg_guard_body: "{msg} Нажми «Да» ещё раз, чтобы всё равно почистить.",
+        calm_fallback_safe: "Это кэш.",
+        calm_fallback_review: "Файлы пропадут.",
+        flash_doctor: "Запрос: что есть на диске…",
+        flash_doctor_ok: "Целей на диске: {n}",
+        flash_scan: "Сканирую размеры… подожди",
+        flash_scan_ok: "Скан готов · можно освободить {n}",
+        flash_scan_progress: "Скан: {pct}% · {cur}",
+        flash_scan_done: "Скан готов",
+        flash_models: "Гружу список моделей…",
+        flash_models_ok: "Модели: {n}",
+        flash_history: "Читаю audit…",
+        flash_recycle: "Смотрю Корзину Windows…",
+        flash_preview: "Превью…",
+        flash_clean: "Очистка…",
+        flash_ready: "Консоль v0.5.5. Сначала «Сканировать», потом зелёные «Чистить».",
+        flash_nothing: "Нечего подтверждать — выбери цель",
+        flash_guard: "{msg} — жми «Да» ещё раз (форс)",
+        flash_refuse: "Отказ: {msg}",
+        flash_err: "Ошибка: {msg}",
+        timeout: "Таймаут {n}с. Перезапусти dashboard и Ctrl+F5.",
+        note_preview: "Превью готово",
+        note_done: "Готово"
+      },
+      en: {
+        title_console: "console",
+        subtitle: "Top buttons refresh data. Green rows are safe to clean.",
+        status_start: "Starting…",
+        status_busy: "Working…",
+        status_ready: "Ready · v0.5.5",
+        btn_doctor: "What's there",
+        btn_scan: "Scan",
+        btn_models: "Models",
+        btn_history: "History",
+        btn_recycle: "Recycle Bin",
+        btn_empty_recycle: "Empty Recycle Bin",
+        banner_default: "If buttons seem silent — check the Journal below and the status line.",
+        leg_safe_b: "Safe",
+        leg_safe: "— caches. Clean calmly.",
+        leg_review_b: "Review",
+        leg_review: "— models/logs. OK, but they leave disk.",
+        leg_report_b: "Report only",
+        leg_report: "— no deletes.",
+        stat_total: "Total found",
+        stat_free: "Reclaimable",
+        stat_present: "Targets on disk",
+        stat_recycle: "Windows Recycle Bin",
+        stat_history: "Freed (audit)",
+        sec_safe: "Safe to clean",
+        sec_safe_h: "green buttons",
+        sec_review: "Needs review",
+        sec_review_h: "models / logs",
+        sec_report: "View only",
+        sec_report_h: "no delete",
+        sec_models: "Models",
+        sec_models_h: "Ollama / HF · age",
+        sec_history: "Cleanup history",
+        sec_history_h: "from audit.jsonl",
+        sec_log: "Journal (every click is logged here)",
+        empty_scan: "Press Scan",
+        empty_wait: "Waiting for scan",
+        empty_models: "Press Models",
+        empty_history: "Press History",
+        empty_group: "Nothing in this group",
+        empty_models_none: "No models visible",
+        empty_history_none: "Empty so far — run a cleanup",
+        th_size: "Size",
+        th_what: "What",
+        th_action: "Action",
+        th_model: "Model / age",
+        th_when: "When",
+        th_event: "Event",
+        badge_safe: "safe",
+        badge_review: "review",
+        badge_report: "no delete",
+        view_only: "view only",
+        btn_preview: "Preview",
+        btn_clean_safe: "Clean safely",
+        btn_clean: "Clean",
+        btn_del_model: "Delete model",
+        nearly_empty: "Almost empty ({size}). Cleaning removes crumbs; the number is tiny.",
+        more_paths: "… +{n} more",
+        age_days: "{n}d · {stale}",
+        age_unknown: "age ?",
+        dlg_cancel: "Cancel",
+        dlg_preview: "Preview only",
+        dlg_yes_safe: "Yes, clean safely",
+        dlg_yes: "Yes, clean",
+        dlg_yes_model: "Yes, delete model",
+        dlg_yes_recycle: "Yes, empty Recycle Bin",
+        dlg_yes_force: "Yes, clean anyway",
+        dlg_title_confirm: "Confirm",
+        dlg_title_preview: "Preview: {id}",
+        dlg_title_safe: "Clean safely: {id}",
+        dlg_title_clean: "Clean: {id}",
+        dlg_title_model: "Model: {id}",
+        dlg_title_recycle: "Empty Windows Recycle Bin",
+        dlg_title_guard: "App appears running",
+        dlg_preview_body: "Plan only. Files untouched.",
+        dlg_safe_body: "<b>Safe.</b><br>{calm}<br><br>Goes to the Windows Recycle Bin.",
+        dlg_review_body: "<b>OK, but note:</b><br>{calm}",
+        dlg_recycle_body: "<b>Warning:</b> emptying the Recycle Bin is permanent. Not an AI cache.",
+        dlg_model_body: "Delete model <b>{id}</b> via {adapter}?",
+        dlg_guard_body: "{msg} Press Yes again to clean anyway.",
+        calm_fallback_safe: "This is a cache.",
+        calm_fallback_review: "Files will leave disk.",
+        flash_doctor: "Checking what exists on disk…",
+        flash_doctor_ok: "Targets on disk: {n}",
+        flash_scan: "Scanning sizes… wait",
+        flash_scan_ok: "Scan done · reclaimable {n}",
+        flash_scan_progress: "Scan: {pct}% · {cur}",
+        flash_scan_done: "Scan done",
+        flash_models: "Loading models…",
+        flash_models_ok: "Models: {n}",
+        flash_history: "Reading audit…",
+        flash_recycle: "Checking Recycle Bin…",
+        flash_preview: "Preview…",
+        flash_clean: "Cleaning…",
+        flash_ready: "Console v0.5.5. Scan first, then green Clean.",
+        flash_nothing: "Nothing to confirm — pick a target",
+        flash_guard: "{msg} — press Yes again (force)",
+        flash_refuse: "Refused: {msg}",
+        flash_err: "Error: {msg}",
+        timeout: "Timeout {n}s. Restart dashboard and Ctrl+F5.",
+        note_preview: "Preview done",
+        note_done: "Done"
+      }
+    };
+
+    var lang = "ru";
+    try {
+      var saved = localStorage.getItem("roomba_lang");
+      if (saved === "en" || saved === "ru") lang = saved;
+    } catch (e) {}
+
+    var logEl = document.getElementById("log");
+    var banner = document.getElementById("banner");
+    var dlg = document.getElementById("dlg");
+    var busybar = document.getElementById("busybar");
+    var toast = document.getElementById("toast");
+    var pending = null;
+    var hitMap = {};
+    var lastScan = null;
+    var lastModels = null;
+    var lastHistory = null;
+    var busyCount = 0;
+
+    function t(key, vars) {
+      var s = (I18N[lang] && I18N[lang][key]) || (I18N.ru[key]) || key;
+      if (vars) {
+        Object.keys(vars).forEach(function (k) {
+          s = s.split("{" + k + "}").join(String(vars[k]));
+        });
+      }
+      return s;
+    }
+
+    function pick(ru, en) {
+      return lang === "en" ? (en || ru || "") : (ru || en || "");
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        var key = el.getAttribute("data-i18n");
+        if (key) el.textContent = t(key);
+      });
+      document.getElementById("langRu").classList.toggle("active", lang === "ru");
+      document.getElementById("langEn").classList.toggle("active", lang === "en");
+      document.title = "Agent Roomba — " + t("title_console") + " 0.5.5";
+      if (busyCount === 0) {
+        document.getElementById("status").textContent = t("status_ready");
+      }
+      if (lastScan) applyScanResult(lastScan);
+      if (lastModels) renderModels(lastModels);
+      if (lastHistory) renderHistory(lastHistory);
+    }
+
+    function setLang(next) {
+      lang = next === "en" ? "en" : "ru";
+      try { localStorage.setItem("roomba_lang", lang); } catch (e) {}
+      applyStaticI18n();
+    }
+
+    function now() {
+      return new Date().toLocaleTimeString();
+    }
+
+    function log(msg) {
+      logEl.textContent = "[" + now() + "] " + msg + "\n" + logEl.textContent;
+    }
+
+    function flash(msg, warn) {
+      banner.className = "banner flash" + (warn ? " warn" : "");
+      banner.textContent = msg;
+      toast.textContent = msg;
+      toast.className = "on";
+      setTimeout(function () { toast.className = ""; }, 2500);
+      setTimeout(function () {
+        if (!warn) {
+          banner.className = "banner";
+          banner.textContent = t("banner_default");
+        }
+      }, 600);
+    }
+
+    function setBusy(on) {
+      busyCount += on ? 1 : -1;
+      if (busyCount < 0) busyCount = 0;
+      if (busybar) busybar.classList.toggle("on", busyCount > 0);
+      document.getElementById("status").textContent = busyCount > 0
+        ? t("status_busy") + " (" + busyCount + ")"
+        : t("status_ready");
+    }
+
+    function applyScanResult(s) {
+      if (!s || !s.hits) return;
+      lastScan = s;
+      document.getElementById("statTotal").textContent = s.human_total || "—";
+      document.getElementById("statFree").textContent = s.human_reclaimable || "—";
+      renderTable(s.hits.filter(function (h) { return h.bucket === "safe"; }), "tblSafe");
+      renderTable(s.hits.filter(function (h) { return h.bucket === "review"; }), "tblReview");
+      renderTable(s.hits.filter(function (h) { return h.bucket === "report_only"; }), "tblReport");
+    }
+
+    function watchProgress(stopFlag) {
+      function tick() {
+        if (stopFlag.done) return;
+        api("/api/scan/progress", {}, 8000).then(function (p) {
+          if (stopFlag.done) return;
+          var g = (p && p.progress) || {};
+          var el = document.getElementById("scanProgress");
+          if (el && g.running) {
+            el.textContent = t("flash_scan_progress", { pct: g.pct || 0, cur: g.current || "…" });
+          }
+          if (!stopFlag.done) setTimeout(tick, 600);
+        }).catch(function () {
+          if (!stopFlag.done) setTimeout(tick, 1200);
+        });
+      }
+      tick();
+    }
+
+    function api(path, opts, timeoutMs) {
+      opts = opts || {};
+      timeoutMs = timeoutMs || 120000;
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+      opts.signal = ctrl.signal;
+      return fetch(path, opts).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) {
+            var err = new Error((data && data.error) || ("HTTP " + res.status));
+            err.status = res.status;
+            err.payload = data || {};
+            throw err;
+          }
+          return data;
+        });
+      }).catch(function (e) {
+        if (e && e.name === "AbortError") {
+          throw new Error(t("timeout", { n: Math.round(timeoutMs / 1000) }));
+        }
+        throw e;
+      }).finally(function () {
+        clearTimeout(timer);
+      });
+    }
+
+    function badge(bucket) {
+      if (bucket === "safe") return '<span class="badge safe">' + t("badge_safe") + "</span>";
+      if (bucket === "report_only") return '<span class="badge report">' + t("badge_report") + "</span>";
+      return '<span class="badge review">' + t("badge_review") + "</span>";
+    }
+
+    function renderTable(hits, mountId) {
+      var el = document.getElementById(mountId);
+      if (!hits.length) {
+        el.innerHTML = '<div class="empty">' + t("empty_group") + "</div>";
+        return;
+      }
+      var rows = hits.map(function (h) {
+        hitMap[h.id] = h;
+        var can;
+        if (!h.purge_allowed) {
+          can = '<span class="hint">' + t("view_only") + "</span>";
+        } else if (h.bucket === "safe") {
+          can = '<div class="row-actions">' +
+            '<button type="button" onclick="window.RR.preview(\'' + h.id + '\')">' + t("btn_preview") + "</button>" +
+            '<button type="button" class="ok" onclick="window.RR.clean(\'' + h.id + '\',\'safe\',\'' + h.risk + '\')">' + t("btn_clean_safe") + "</button>" +
+            "</div>";
+        } else {
+          can = '<div class="row-actions">' +
+            '<button type="button" onclick="window.RR.preview(\'' + h.id + '\')">' + t("btn_preview") + "</button>" +
+            '<button type="button" class="warn" onclick="window.RR.clean(\'' + h.id + '\',\'review\',\'' + h.risk + '\')">' + t("btn_clean") + "</button>" +
+            "</div>";
+        }
+        var calmClass = h.bucket === "safe" ? "calm" : "calm review";
+        var calmText = pick(h.calm_ru, h.calm_en);
+        if (h.nearly_empty) {
+          calmText = t("nearly_empty", { size: h.human_size });
+        }
+        var calm = calmText ? '<div class="' + calmClass + '">' + calmText + "</div>" : "";
+        var paths = (h.paths || []).slice(0, 2).map(function (p) {
+          return '<div class="paths">' + p + "</div>";
+        }).join("");
+        var more = h.path_count > 2 ? '<div class="paths">' + t("more_paths", { n: h.path_count - 2 }) + "</div>" : "";
+        var plain = pick(h.plain_ru, h.plain_en) || h.title;
+        return "<tr><td><strong>" + h.human_size + "</strong><div>" + badge(h.bucket) +
+          "</div></td><td><strong>" + h.id + '</strong><div class="hint">' + plain +
+          "</div>" + calm + paths + more + "</td><td>" + can + "</td></tr>";
+      }).join("");
+      el.innerHTML = "<table><thead><tr><th>" + t("th_size") + "</th><th>" + t("th_what") + "</th><th>" + t("th_action") +
+        "</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    function renderModels(m) {
+      lastModels = m;
+      var el = document.getElementById("tblModels");
+      if (!m.items.length) {
+        el.innerHTML = '<div class="empty">' + t("empty_models_none") + "</div>";
+        return;
+      }
+      el.innerHTML = "<table><thead><tr><th>" + t("th_size") + "</th><th>" + t("th_model") + "</th><th></th></tr></thead><tbody>" +
+        m.items.map(function (it) {
+          var id = String(it.id).replace(/'/g, "");
+          var age = (it.age_days != null)
+            ? t("age_days", { n: it.age_days, stale: it.stale || "" })
+            : (it.modified_label || t("age_unknown"));
+          return "<tr><td>" + (it.size || "—") + "</td><td><strong>" + id +
+            '</strong><div class="hint">' + it.adapter + " · " + age + "</div></td><td>" +
+            '<button type="button" class="warn" onclick="window.RR.delModel(\'' +
+            it.adapter + "','" + id + "')\">" + t("btn_del_model") + "</button></td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+
+    function renderHistory(h) {
+      lastHistory = h;
+      document.getElementById("statHistory").textContent = h.human_total || "—";
+      var el = document.getElementById("tblHistory");
+      var rows = (h.recent || []);
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">' + t("empty_history_none") + "</div>";
+        return;
+      }
+      el.innerHTML = "<table><thead><tr><th>" + t("th_when") + "</th><th>" + t("th_event") + "</th><th>" + t("th_size") +
+        "</th></tr></thead><tbody>" +
+        rows.map(function (r) {
+          return "<tr><td>" + String(r.ts || "").slice(0, 19) + "</td><td>" +
+            (r.event || "") + " " + (r.target_id || "") + "</td><td>" + (r.human || "—") + "</td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+
+    function openDlg(target, previewOnly, risk, bucket) {
+      var hit = hitMap[target] || {};
+      pending = { kind: "purge", target: target, risk: risk, bucket: bucket, item: null };
+      var box = document.getElementById("dlgBox");
+      box.className = "box " + (bucket === "safe" ? "safe" : "review");
+      var titleKey = previewOnly ? "dlg_title_preview" : (bucket === "safe" ? "dlg_title_safe" : "dlg_title_clean");
+      document.getElementById("dlgTitle").textContent = t(titleKey, { id: target });
+      var calm = pick(hit.calm_ru, hit.calm_en) || t(bucket === "safe" ? "calm_fallback_safe" : "calm_fallback_review");
+      if (previewOnly) {
+        box.textContent = t("dlg_preview_body");
+      } else if (bucket === "safe") {
+        box.innerHTML = t("dlg_safe_body", { calm: calm });
+      } else {
+        box.innerHTML = t("dlg_review_body", { calm: calm });
+      }
+      var yes = document.getElementById("dlgYes");
+      yes.style.display = previewOnly ? "none" : "inline-block";
+      yes.textContent = bucket === "safe" ? t("dlg_yes_safe") : t("dlg_yes");
+      yes.className = bucket === "safe" ? "ok" : "danger";
+      try { dlg.showModal(); } catch (e) { alert(box.textContent); }
+    }
+
+    function doctor() {
+      log("CLICK doctor");
+      flash(t("flash_doctor"));
+      setBusy(true);
+      api("/api/doctor", {}, 30000).then(function (d) {
+        document.getElementById("statPresent").textContent = d.present_count + "/" + d.catalog_count;
+        flash(t("flash_doctor_ok", { n: d.present_count }) + " · " + now());
+        log("doctor ok " + d.present_count);
+      }).catch(function (e) {
+        flash(t("flash_err", { msg: e.message }), true);
+        log("doctor FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+
+    function scan() {
+      log("CLICK scan");
+      flash(t("flash_scan"));
+      setBusy(true);
+      hitMap = {};
+      var stopFlag = { done: false };
+      watchProgress(stopFlag);
+      api("/api/scan?min_mb=0", {}, 180000).then(function (s) {
+        stopFlag.done = true;
+        applyScanResult(s);
+        var el = document.getElementById("scanProgress");
+        if (el) el.textContent = t("flash_scan_done");
+        flash(t("flash_scan_ok", { n: s.human_reclaimable }));
+        log("scan ok " + s.human_reclaimable + " · hits=" + (s.hits || []).length);
+      }).catch(function (e) {
+        stopFlag.done = true;
+        flash(t("flash_err", { msg: e.message }), true);
+        log("scan FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+
+    function models() {
+      log("CLICK models");
+      flash(t("flash_models"));
+      setBusy(true);
+      api("/api/models", {}, 60000).then(function (m) {
+        renderModels(m);
+        flash(t("flash_models_ok", { n: m.items.length }) + " · " + now());
+        log("models ok " + m.items.length);
+      }).catch(function (e) {
+        flash(t("flash_err", { msg: e.message }), true);
+        log("models FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+
+    function history() {
+      log("CLICK history");
+      flash(t("flash_history"));
+      setBusy(true);
+      api("/api/history?days=30", {}, 15000).then(function (h) {
+        renderHistory(h);
+        flash(pick(h.note_ru, h.note_en) || t("btn_history"));
+        log("history ok " + h.human_total);
+      }).catch(function (e) {
+        flash(t("flash_err", { msg: e.message }), true);
+        log("history FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+
+    function recycle() {
+      log("CLICK recycle");
+      flash(t("flash_recycle"));
+      setBusy(true);
+      api("/api/recycle", {}, 10000).then(function (r) {
+        document.getElementById("statRecycle").textContent = r.human_size || "—";
+        flash((pick(r.note_ru, r.note_en) || t("btn_recycle")) + " · " + now());
+        log("recycle ok " + JSON.stringify(r));
+      }).catch(function (e) {
+        document.getElementById("statRecycle").textContent = "?";
+        flash(t("flash_err", { msg: e.message }), true);
+        log("recycle FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+
+    function emptyRecycle() {
+      log("CLICK empty recycle");
+      pending = { kind: "recycle" };
+      document.getElementById("dlgTitle").textContent = t("dlg_title_recycle");
+      document.getElementById("dlgBox").className = "box review";
+      document.getElementById("dlgBox").innerHTML = t("dlg_recycle_body");
+      document.getElementById("dlgYes").style.display = "inline-block";
+      document.getElementById("dlgYes").textContent = t("dlg_yes_recycle");
+      document.getElementById("dlgYes").className = "danger";
+      try { dlg.showModal(); } catch (e) { dlgYes(); }
+    }
+
+    function preview(id) {
+      log("CLICK preview " + id);
+      pending = {
+        kind: "purge",
+        target: id,
+        risk: (hitMap[id] && hitMap[id].risk) || "low",
+        bucket: (hitMap[id] && hitMap[id].bucket) || "safe",
+        item: null,
+        ignore_running_guard: false
+      };
+      confirmAction(true, true);
+    }
+
+    function clean(id, bucket, risk) {
+      log("CLICK clean " + id);
+      openDlg(id, false, risk || "medium", bucket || "review");
+    }
+
+    function delModel(adapter, id) {
+      log("CLICK del model " + id);
+      pending = { kind: "purge", target: adapter, risk: "medium", bucket: "review", item: id };
+      document.getElementById("dlgTitle").textContent = t("dlg_title_model", { id: id });
+      document.getElementById("dlgBox").className = "box review";
+      document.getElementById("dlgBox").innerHTML = t("dlg_model_body", { id: id, adapter: adapter });
+      document.getElementById("dlgYes").style.display = "inline-block";
+      document.getElementById("dlgYes").textContent = t("dlg_yes_model");
+      document.getElementById("dlgYes").className = "danger";
+      try { dlg.showModal(); } catch (e) {}
+    }
+
+    function dlgCancel() {
+      try { dlg.close(); } catch (e) {}
+      pending = null;
+      log("dialog cancel");
+    }
+
+    function dlgPreview() {
+      confirmAction(true, true);
+    }
+
+    function dlgYes() {
+      confirmAction(false, false);
+    }
+
+    function confirmAction(dryRun, keepPending) {
+      if (!pending) {
+        flash(t("flash_nothing"), true);
+        log("ACTION FAIL: pending empty");
+        return;
+      }
+      var p = pending;
+      if (!dryRun) {
+        try { dlg.close(); } catch (e) {}
+      }
+      setBusy(true);
+      flash(dryRun ? t("flash_preview") : t("flash_clean"));
+      var req;
+      if (p.kind === "recycle") {
+        req = api("/api/recycle/empty", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dry_run: dryRun, confirm_yes: !dryRun })
+        }, 60000);
+      } else {
+        var body = {
+          target: p.target,
+          dry_run: dryRun,
+          confirm_yes: !dryRun,
+          force_hard: false,
+          ignore_running_guard: !!p.ignore_running_guard
+        };
+        if (p.item) body.items = [p.item];
+        if (!dryRun && p.risk === "high") body.confirm_id = p.target;
+        req = api("/api/purge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        }, 180000);
+      }
+      req.then(function (data) {
+        var msg = pick(data.note_ru, data.note_en) || (dryRun ? t("note_preview") : t("note_done"));
+        if (data.human) msg += " · " + data.human;
+        flash(msg, !dryRun);
+        log((dryRun ? "PREVIEW " : "DONE ") + JSON.stringify(data).slice(0, 800));
+        if (!dryRun && p.kind !== "recycle") {
+          setTimeout(function () { scan(); history(); }, 400);
+        }
+        if (!dryRun && p.kind === "recycle") recycle();
+        if (!keepPending) pending = null;
+      }).catch(function (e) {
+        if (e && e.status === 409 && e.payload && e.payload.needs_ignore_running_guard) {
+          log("GUARD " + e.message);
+          flash(t("flash_guard", { msg: e.message }), true);
+          p.ignore_running_guard = true;
+          pending = p;
+          try {
+            document.getElementById("dlgTitle").textContent = t("dlg_title_guard");
+            document.getElementById("dlgBox").className = "box review";
+            document.getElementById("dlgBox").textContent = t("dlg_guard_body", { msg: e.message });
+            document.getElementById("dlgYes").style.display = "inline-block";
+            document.getElementById("dlgYes").textContent = t("dlg_yes_force");
+            dlg.showModal();
+          } catch (err) {}
+          return;
+        }
+        flash(t("flash_refuse", { msg: e.message }), true);
+        log("ACTION FAIL " + e.message);
+        if (!keepPending) pending = null;
+      }).finally(function () {
+        setBusy(false);
+      });
+    }
+
+    window.RR = {
+      doctor: doctor,
+      scan: scan,
+      models: models,
+      history: history,
+      recycle: recycle,
+      emptyRecycle: emptyRecycle,
+      preview: preview,
+      clean: clean,
+      delModel: delModel,
+      dlgCancel: dlgCancel,
+      dlgPreview: dlgPreview,
+      dlgYes: dlgYes,
+      setLang: setLang
+    };
+
+    document.getElementById("langRu").onclick = function () { setLang("ru"); };
+    document.getElementById("langEn").onclick = function () { setLang("en"); };
+
+    applyStaticI18n();
+    log("UI v0.5.5 ready · lang=" + lang);
+    flash(t("flash_ready"));
+    doctor();
+    setTimeout(function () { history(); }, 500);
+  })();
+  </script>
+</body>
+</html>

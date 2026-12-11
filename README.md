@@ -1,0 +1,92 @@
+# DUP Agent Roomba
+
+**Universal local cleaner for AI/agent disk junk.**  
+Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
+No accounts. No API keys. No cloud. Windows-first.
+
+[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.5  
+Repo: https://github.com/Gruver87/dup-agent-roomba
+
+## Простая установка (Windows)
+
+### Вариант A — один клик (есть Python 3.11+)
+
+1. Дважды кликни **`install.bat`** в папке проекта  
+2. На рабочем столе появится **Agent Roomba**  
+3. Кликни ярлык → откроется http://127.0.0.1:8788/
+
+Или после установки:
+
+```bat
+Start-Agent-Roomba.bat
+```
+
+### Вариант B — один `.exe` (Python на ПК не нужен)
+
+На машине разработчика:
+
+```powershell
+.\scripts\build_exe.ps1
+```
+
+Потом скопируй `dist\AgentRoomba.exe` куда угодно и запускай двойным кликом.
+
+### Вариант C — pip
+
+```bash
+pip install -e .
+agent-roomba dashboard
+# alias: agent-roomba-ui
+```
+
+## Simple install (EN)
+
+- **A:** double-click `install.bat` → Desktop shortcut **Agent Roomba**  
+- **B:** `.\scripts\build_exe.ps1` → run `dist\AgentRoomba.exe` anywhere  
+- **C:** `pip install -e .` then `agent-roomba dashboard`
+
+UI: RU | EN switch in the header. Localhost only.
+
+## Commands
+
+```bash
+agent-roomba doctor
+agent-roomba list
+agent-roomba scan --reclaimable --min-mb 10
+agent-roomba models
+agent-roomba purge --dry-run pip
+agent-roomba purge --yes pip
+agent-roomba history --days 30
+agent-roomba mcp
+```
+
+## Safety
+
+| Rule | Behavior |
+|------|----------|
+| Catalog allow-list | No free-form path deletes |
+| Recycle Bin default | `--force-hard` for permanent |
+| Vendor adapters | `ollama rm`, `hf cache`, `pip/uv/npm`, `docker builder prune` |
+| Running-app guard | Refuse / confirm while app may be open |
+| Credential deny | Refuse `.env` / `.ssh` / key-like paths |
+| Report-only | `docker-wsl` never deleted; remote `DOCKER_HOST` refused |
+| Audit | `~/.agent-roomba/audit.jsonl` |
+
+## MCP
+
+```json
+{
+  "mcpServers": {
+    "agent-roomba": {
+      "command": "agent-roomba",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Tools: `roomba_scan`, `roomba_models`, `roomba_purge_dry_run`, `roomba_clean_safe` (dry-run only).
+
+## License
+
+MIT — see `LICENSE`.
