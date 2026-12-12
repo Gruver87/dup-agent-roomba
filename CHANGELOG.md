@@ -22,3 +22,6 @@ Safety / honesty fixes from Qwen + principal audit (not PASS / not soak):
   returns `(path, wrote_ok)`.
 
 Tests: `tests/test_audit_r01_r08_fixes.py`, extended CSRF/fsutil guards.
+
+Tagged at `5842c49`. CI `49032523186` green. Release exe run `49032609314`
+(unsigned PyInstaller — verify SHA-256). Not on PyPI. Not PASS / not soak.
