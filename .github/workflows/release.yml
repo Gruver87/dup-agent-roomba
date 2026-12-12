@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    name: Build AgentRoomba.exe (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install + build exe
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,pack]"
+          .\scripts\build_exe.ps1
+
+      - name: Smoke exe
+        shell: pwsh
+        run: |
+          $exe = "dist\AgentRoomba.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          # Launcher opens dashboard; --help / version via python module still works
+          python -c "import agent_roomba; print(agent_roomba.__version__)"
+          Get-FileHash $exe -Algorithm SHA256 | ForEach-Object {
+            "$($_.Hash.ToLower())  AgentRoomba.exe"
+          } | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/AgentRoomba.exe
+            dist/SHA256SUMS.txt
+          body: |
+            Windows one-file build (`AgentRoomba.exe`).
+
+            **Honesty:** unsigned PyInstaller artifact — verify SHA-256 in `SHA256SUMS.txt`.
+            Not a security attestation. SmartScreen may warn on first run.
+            Dry-run first. Cleaning ≠ PASS / readiness.
+
+            Build: `scripts/build_exe.ps1` (same path as CI).
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

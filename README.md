@@ -11,6 +11,8 @@ Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).
 No accounts. No API keys. No cloud. Windows-first.
 
 [DUP Labs](https://github.com/Gruver87) · MIT · v0.5.6  
+[![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)  
+
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
 ### Cinema (Presenter)

@@ -211,7 +211,7 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span style="color:#8b9bb0;font-size:0.85rem">v0.5.5</span></h1>
+      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span style="color:#8b9bb0;font-size:0.85rem">v0.5.6</span></h1>
       <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.</div>
       <div id="status" data-i18n="status_start">Старт…</div>
       <div id="scanProgress" class="sub" style="margin-top:0.35rem"></div>
@@ -276,9 +276,14 @@
     <div class="dlg">
       <h3 id="dlgTitle">…</h3>
       <div class="box safe" id="dlgBox">…</div>
+      <div id="dlgPhraseWrap" style="display:none;margin:0.75rem 0 0.25rem;">
+        <label for="dlgPhrase" id="dlgPhraseLabel" style="display:block;font-size:0.82rem;color:var(--muted);margin-bottom:0.35rem;">…</label>
+        <input id="dlgPhrase" type="text" autocomplete="off" spellcheck="false"
+          style="width:100%;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;" />
+      </div>
       <div class="row">
         <button type="button" onclick="window.RR.dlgCancel()" data-i18n="dlg_cancel">Отмена</button>
-        <button type="button" class="ok" onclick="window.RR.dlgPreview()" data-i18n="dlg_preview">Только превью</button>
+        <button type="button" class="ok" id="dlgPreviewBtn" onclick="window.RR.dlgPreview()" data-i18n="dlg_preview">Только превью</button>
         <button type="button" class="danger" id="dlgYes" onclick="window.RR.dlgYes()">…</button>
       </div>
     </div>
@@ -293,7 +298,11 @@
         subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.",
         status_start: "Старт…",
         status_busy: "Работаю…",
-        status_ready: "Готово · v0.5.5",
+        status_ready: "Готово · v0.5.6",
+        dlg_phrase_label: "Введите КОРЗИНА (удалит и не-AI файлы безвозвратно)",
+        dlg_phrase_needed: "Нужна фраза подтверждения",
+        dlg_modal_fail: "Диалог недоступен — действие отменено (fail-closed).",
+        dlg_guard_force_hint: "Force только если приложение закрыто или ты принимаешь риск.",
         btn_doctor: "Что есть",
         btn_scan: "Сканировать",
         btn_models: "Модели",
@@ -382,7 +391,7 @@
         flash_recycle: "Смотрю Корзину Windows…",
         flash_preview: "Превью…",
         flash_clean: "Очистка…",
-        flash_ready: "Консоль v0.5.5. Сначала «Сканировать», потом зелёные «Чистить».",
+        flash_ready: "Консоль v0.5.6. Сначала «Сканировать», потом зелёные «Чистить».",
         flash_nothing: "Нечего подтверждать — выбери цель",
         flash_guard: "{msg} — жми «Да» ещё раз (форс)",
         flash_refuse: "Отказ: {msg}",
@@ -396,7 +405,11 @@
         subtitle: "Top buttons refresh data. Green rows are safe to clean.",
         status_start: "Starting…",
         status_busy: "Working…",
-        status_ready: "Ready · v0.5.5",
+        status_ready: "Ready · v0.5.6",
+        dlg_phrase_label: "Type RECYCLE or EMPTY (deletes non-AI files too, permanent)",
+        dlg_phrase_needed: "Confirmation phrase required",
+        dlg_modal_fail: "Dialog unavailable — action cancelled (fail-closed).",
+        dlg_guard_force_hint: "Force only if the app is closed or you accept the risk.",
         btn_doctor: "What's there",
         btn_scan: "Scan",
         btn_models: "Models",
@@ -485,7 +498,7 @@
         flash_recycle: "Checking Recycle Bin…",
         flash_preview: "Preview…",
         flash_clean: "Cleaning…",
-        flash_ready: "Console v0.5.5. Scan first, then green Clean.",
+        flash_ready: "Console v0.5.6. Scan first, then green Clean.",
         flash_nothing: "Nothing to confirm — pick a target",
         flash_guard: "{msg} — press Yes again (force)",
         flash_refuse: "Refused: {msg}",
@@ -831,6 +844,32 @@
       }).finally(function () { setBusy(false); });
     }
 
+    function setPhraseVisible(on) {
+      var wrap = document.getElementById("dlgPhraseWrap");
+      var input = document.getElementById("dlgPhrase");
+      var label = document.getElementById("dlgPhraseLabel");
+      if (!wrap || !input) return;
+      wrap.style.display = on ? "block" : "none";
+      if (on) {
+        label.textContent = t("dlg_phrase_label");
+        input.value = "";
+        setTimeout(function () { try { input.focus(); } catch (e) {} }, 50);
+      }
+    }
+
+    function openModalFailClosed() {
+      try {
+        dlg.showModal();
+        return true;
+      } catch (e) {
+        flash(t("dlg_modal_fail"), true);
+        log("MODAL FAIL-CLOSED " + e.message);
+        pending = null;
+        setPhraseVisible(false);
+        return false;
+      }
+    }
+
     function emptyRecycle() {
       log("CLICK empty recycle");
       pending = { kind: "recycle" };
@@ -840,7 +879,8 @@
       document.getElementById("dlgYes").style.display = "inline-block";
       document.getElementById("dlgYes").textContent = t("dlg_yes_recycle");
       document.getElementById("dlgYes").className = "danger";
-      try { dlg.showModal(); } catch (e) { dlgYes(); }
+      setPhraseVisible(true);
+      openModalFailClosed();
     }
 
     function preview(id) {
@@ -870,12 +910,14 @@
       document.getElementById("dlgYes").style.display = "inline-block";
       document.getElementById("dlgYes").textContent = t("dlg_yes_model");
       document.getElementById("dlgYes").className = "danger";
-      try { dlg.showModal(); } catch (e) {}
+      setPhraseVisible(false);
+      openModalFailClosed();
     }
 
     function dlgCancel() {
       try { dlg.close(); } catch (e) {}
       pending = null;
+      setPhraseVisible(false);
       log("dialog cancel");
     }
 
@@ -903,13 +945,17 @@
       if (p.kind === "recycle") {
         var phrase = "";
         if (!dryRun) {
-          phrase = window.prompt(
-            lang === "en"
-              ? "Type RECYCLE or EMPTY to permanently empty the Recycle Bin (includes non-AI files):"
-              : "Введите КОРЗИНА чтобы очистить Корзину безвозвратно (и не-AI файлы тоже):",
-            ""
-          ) || "";
+          phrase = (document.getElementById("dlgPhrase") || {}).value || "";
+          phrase = String(phrase).trim();
+          if (!phrase) {
+            flash(t("dlg_phrase_needed"), true);
+            setBusy(false);
+            setPhraseVisible(true);
+            openModalFailClosed();
+            return;
+          }
         }
+        setPhraseVisible(false);
         req = api("/api/recycle/empty", {
           method: "POST",
           body: JSON.stringify({
@@ -924,7 +970,7 @@
           dry_run: dryRun,
           confirm_yes: !dryRun,
           force_hard: false,
-          ignore_running_guard: !!p.ignore_running_guard
+          ignore_running_guard: !!(!dryRun && p._force_armed)
         };
         if (p.item) body.items = [p.item];
         if (!dryRun && p.risk === "high") body.confirm_id = p.target;
@@ -948,16 +994,17 @@
         if (e && e.status === 409 && e.payload && e.payload.needs_ignore_running_guard) {
           log("GUARD " + e.message);
           flash(t("flash_guard", { msg: e.message }), true);
-          p.ignore_running_guard = true;
-          pending = p;
-          try {
-            document.getElementById("dlgTitle").textContent = t("dlg_title_guard");
-            document.getElementById("dlgBox").className = "box review";
-            document.getElementById("dlgBox").textContent = t("dlg_guard_body", { msg: e.message });
-            document.getElementById("dlgYes").style.display = "inline-block";
-            document.getElementById("dlgYes").textContent = t("dlg_yes_force");
-            dlg.showModal();
-          } catch (err) {}
+          // Do not auto-force: user must explicitly confirm Force after reading the process note.
+          p.ignore_running_guard = false;
+          pending = Object.assign({}, p, { _force_armed: true });
+          document.getElementById("dlgTitle").textContent = t("dlg_title_guard");
+          document.getElementById("dlgBox").className = "box review";
+          document.getElementById("dlgBox").textContent =
+            t("dlg_guard_body", { msg: e.message }) + "\n\n" + t("dlg_guard_force_hint");
+          document.getElementById("dlgYes").style.display = "inline-block";
+          document.getElementById("dlgYes").textContent = t("dlg_yes_force");
+          setPhraseVisible(false);
+          openModalFailClosed();
           return;
         }
         flash(t("flash_refuse", { msg: e.message }), true);
@@ -988,7 +1035,7 @@
     document.getElementById("langEn").onclick = function () { setLang("en"); };
 
     applyStaticI18n();
-    log("UI v0.5.5 ready · lang=" + lang);
+    log("UI v0.5.6 ready · lang=" + lang);
     flash(t("flash_ready"));
     doctor();
     setTimeout(function () { history(); }, 500);
