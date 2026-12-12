@@ -134,6 +134,7 @@ class OllamaAdapter:
         dry_run: bool,
         item_ids: list[str] | None = None,
         force_hard: bool = False,
+        validated_roots: list[Path] | None = None,
     ) -> AdapterResult:
         details: list[str] = []
         freed = 0
@@ -141,9 +142,22 @@ class OllamaAdapter:
         ids = list(item_ids) if item_ids else []
         only_partials = explicit and ids == ["__partial_blobs__"]
 
+        if validated_roots is not None and not validated_roots:
+            return AdapterResult(
+                ok=False,
+                dry_run=dry_run,
+                message="refuse: no validated ollama roots (leaf/profile guard)",
+                details=("no validated catalog roots",),
+            )
+        models_root = (
+            Path(validated_roots[0]).resolve()
+            if validated_roots
+            else _models_root().resolve()
+        )
+
         # Partial blobs special-case
         if (not explicit) or ("__partial_blobs__" in ids):
-            root = _models_root() / "blobs"
+            root = models_root / "blobs"
             if root.is_dir():
                 partials = [
                     p
@@ -157,7 +171,7 @@ class OllamaAdapter:
                         pass
                     try:
                         assert_not_credential(p)
-                        p.resolve().relative_to(_models_root().resolve())
+                        p.resolve().relative_to(models_root)
                     except (PermissionError, ValueError, OSError) as exc:
                         details.append(f"skip unsafe partial {p.name}: {exc}")
                         continue
@@ -199,7 +213,7 @@ class OllamaAdapter:
                 )
             if not shutil.which("ollama"):
                 # Fallback: measure whole models dir but do not delete without ids
-                m = measure_path(_models_root())
+                m = measure_path(models_root)
                 return AdapterResult(
                     ok=False,
                     dry_run=dry_run,

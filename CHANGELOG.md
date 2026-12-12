@@ -1,0 +1,24 @@
+# Changelog
+
+## [0.5.7] - 2026-12-13
+
+Target release: v0.5.7
+
+Safety / honesty fixes from Qwen + principal audit (not PASS / not soak):
+
+- **R02:** refuse purge when validated catalog roots are empty — adapters cannot
+  bypass leaf/profile guards; pass `validated_roots` into adapters.
+- **R03/R10:** `clear_tree` uses `scandir` without following junctions; 3.11
+  reparse-tag shim when `os.path.isjunction` is missing; `relative_to(root)` check.
+- **R01:** dashboard Origin/Referer exact host match (no `startswith`); Host
+  allow-list on GET/POST; require Origin or Referer on mutations.
+- **R04:** credential/junction scan before whole-root Recycle Bin.
+- **R05:** adapter branch marks `partial` on recycle/skip/vendor-exit notes;
+  pkgmgr `ok` no longer constant True.
+- **R07:** `Clear-RecycleBin` returncode + residual count checked; no false
+  «Корзина очищена.» on failure.
+- **R08:** remote Docker detects `http(s)://` and non-default `DOCKER_CONTEXT`.
+- **R11:** `ensure_audit_writable` before destructive purge/recycle; `append_audit`
+  returns `(path, wrote_ok)`.
+
+Tests: `tests/test_audit_r01_r08_fixes.py`, extended CSRF/fsutil guards.

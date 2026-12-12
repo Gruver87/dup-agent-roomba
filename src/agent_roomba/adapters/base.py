@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol
 
 
@@ -29,5 +30,6 @@ class CleanupAdapter(Protocol):
         dry_run: bool,
         item_ids: list[str] | None = None,
         force_hard: bool = False,
+        validated_roots: list[Path] | None = None,
     ) -> AdapterResult:
-        """Clean all or selected items."""
+        """Clean all or selected items. Prefer validated_roots from purge (R02)."""

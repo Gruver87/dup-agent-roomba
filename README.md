@@ -10,7 +10,7 @@
 Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
 No accounts. No API keys. No cloud. Windows-first.
 
-[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.6  
+[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.7  
 [![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)  
 
 Repo: https://github.com/Gruver87/dup-agent-roomba
@@ -88,7 +88,7 @@ agent-roomba mcp
 | Running-app guard | Refuse / confirm while app may be open |
 | Credential deny | Refuse credential-like roots and skip credential-named children |
 | Catalog leaves | Env roots (`HF_HOME`, …) must look like caches; profile folders refused |
-| Dashboard CSRF | Localhost only; mutating POSTs need `X-Roomba-Token` |
+| Dashboard CSRF | Localhost only; Host allow-list; Origin/Referer exact match; `X-Roomba-Token` |
 | Report-only | `docker-wsl` never deleted; remote `DOCKER_HOST` refused |
 | Audit | `~/.agent-roomba/audit.jsonl` |
 

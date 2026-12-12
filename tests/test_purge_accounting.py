@@ -20,7 +20,15 @@ class _FakeAdapter:
     def inventory(self) -> list:
         return []
 
-    def clean(self, *, dry_run: bool, item_ids=None, force_hard: bool = False) -> AdapterResult:
+    def clean(
+        self,
+        *,
+        dry_run: bool,
+        item_ids=None,
+        force_hard: bool = False,
+        validated_roots=None,
+    ) -> AdapterResult:
+        _ = validated_roots
         return AdapterResult(
             ok=True,
             dry_run=dry_run,

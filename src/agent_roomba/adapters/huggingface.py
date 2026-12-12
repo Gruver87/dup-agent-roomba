@@ -116,8 +116,21 @@ class HuggingFaceAdapter:
         dry_run: bool,
         item_ids: list[str] | None = None,
         force_hard: bool = False,
+        validated_roots: list[Path] | None = None,
     ) -> AdapterResult:
         details: list[str] = []
+        if validated_roots is not None and not validated_roots:
+            return AdapterResult(
+                ok=False,
+                dry_run=dry_run,
+                message="refuse: no validated huggingface roots (leaf/profile guard)",
+                details=("no validated catalog roots",),
+            )
+        hub_pin = (
+            Path(validated_roots[0]).resolve()
+            if validated_roots
+            else _hub_dir().resolve()
+        )
         if item_ids and shutil.which("hf"):
             for rid in item_ids:
                 if dry_run:
@@ -174,8 +187,8 @@ class HuggingFaceAdapter:
             path = Path(meta["path"])
             try:
                 assert_not_credential(path)
-                # Must stay under hub root (never env escape to Documents)
-                hub = _hub_dir().resolve()
+                # Must stay under validated hub root (never env escape to Documents)
+                hub = hub_pin
                 resolved = path.resolve()
                 resolved.relative_to(hub)
             except (PermissionError, ValueError, OSError) as exc:

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_roomba.adapters import get_adapter
-from agent_roomba.audit import append_audit
+from agent_roomba.audit import AuditError, append_audit, ensure_audit_writable
 from agent_roomba.catalog import get_target, iter_catalog_roots, resolve_existing
 from agent_roomba.fsutil import clear_tree_best_effort
 from agent_roomba.guards import assert_not_credential, running_guard_for
@@ -19,6 +19,18 @@ class PurgeError(Exception):
     """Fail-closed purge refusal."""
 
 
+_PARTIAL_NOTE_PREFIXES = (
+    "recycle failed",
+    "hard delete",
+    "skip ",
+    "root left",
+    "root recycle refused",
+    "fail ",
+    "FAIL",
+    "vendor CLI exit",
+)
+
+
 @dataclass(frozen=True)
 class PurgeResult:
     target_id: str
@@ -28,6 +40,7 @@ class PurgeResult:
     removed: tuple[str, ...]
     errors: tuple[str, ...]
     audit_path: str | None = None
+    audit_ok: bool | None = None
     used_vendor_cli: bool = False
     remove_mode: str | None = None
     partial: bool = False
@@ -58,6 +71,18 @@ def _measure_roots(paths: list[Path]) -> int:
     for p in paths:
         total += measure_cached(p, force=True).bytes_total
     return total
+
+
+def _collect_partial_notes(details: list[str] | tuple[str, ...]) -> list[str]:
+    hits: list[str] = []
+    for d in details:
+        low = d.lower()
+        if any(
+            d.startswith(p) or low.startswith(p.lower()) or p.lower() in low
+            for p in _PARTIAL_NOTE_PREFIXES
+        ):
+            hits.append(d)
+    return hits
 
 
 def purge_target(
@@ -102,30 +127,43 @@ def purge_target(
     adapter = get_adapter(target_id) if use_adapter else None
     adapter_ready = adapter is not None and adapter.available()
 
-    # Always guard catalog roots before adapter or path wipe.
+    # R02: adapter alone cannot bypass leaf/profile guards.
+    if not catalog_paths:
+        if target_id != "docker-builder":
+            raise PurgeError(
+                f"target {target_id!r}: no validated catalog roots on disk — refuse "
+                "(adapter cannot bypass leaf/profile guards)"
+            )
+        if not adapter_ready:
+            raise PurgeError(f"target {target_id!r}: nothing on disk to purge")
+
     if catalog_paths:
         _guard_catalog_paths(target_id, catalog_paths, allowed_roots=allow_roots)
-    elif target_id != "docker-builder" and not adapter_ready:
-        raise PurgeError(f"target {target_id!r}: nothing on disk to purge")
+
+    if not dry_run:
+        try:
+            ensure_audit_writable()
+        except AuditError as exc:
+            raise PurgeError(str(exc)) from exc
 
     if adapter_ready:
         assert adapter is not None
         before = _measure_roots(catalog_paths) if catalog_paths else 0
         result = adapter.clean(
-            dry_run=dry_run, item_ids=item_ids, force_hard=force_hard
+            dry_run=dry_run,
+            item_ids=item_ids,
+            force_hard=force_hard,
+            validated_roots=list(catalog_paths),
         )
         after = before
         if not dry_run and catalog_paths:
             invalidate_many(catalog_paths)
             after = _measure_roots(catalog_paths)
         measured_delta = max(0, before - after) if not dry_run else 0
-        # Prefer measured delta when we have catalog roots; else adapter hint / before.
         if not dry_run and catalog_paths:
             freed = measured_delta
             if result.freed_hint_bytes and item_ids:
-                # Per-item clean: hint is often more accurate than whole-tree delta
                 freed = min(result.freed_hint_bytes, before) if before else result.freed_hint_bytes
-                # Still cap by measured when measurement moved
                 if measured_delta > 0:
                     freed = measured_delta
         elif dry_run:
@@ -133,17 +171,21 @@ def purge_target(
         else:
             freed = result.freed_hint_bytes or 0
 
-        fail_lines = [d for d in result.details if "FAIL" in d or d.startswith("fail ")]
-        partial = (not result.ok) or bool(fail_lines)
+        # R05: same partial scan as catalog branch + adapter ok flag.
+        note_fails = _collect_partial_notes(result.details)
+        fail_lines = [d for d in result.details if "FAIL" in d or d.lower().startswith("fail ")]
+        partial_notes = list(dict.fromkeys(note_fails + fail_lines))
+        partial = (not result.ok) or bool(partial_notes)
         errors: tuple[str, ...] = ()
         if not result.ok:
-            errors = (result.message,) + tuple(fail_lines[:10])
-        elif fail_lines:
-            errors = tuple(fail_lines[:10])
+            errors = (result.message,) + tuple(partial_notes[:10])
+        elif partial_notes:
+            errors = tuple(partial_notes[:10])
 
         audit_path = None
+        audit_ok: bool | None = None
         if not dry_run:
-            ap = append_audit(
+            ap, audit_ok = append_audit(
                 {
                     "event": "purge_adapter",
                     "target_id": target_id,
@@ -155,9 +197,13 @@ def purge_target(
                     "partial": partial,
                     "details": list(result.details),
                     "force_hard": force_hard,
+                    "validated_roots": [str(p) for p in catalog_paths],
                 }
             )
             audit_path = str(ap)
+            if not audit_ok:
+                partial = True
+                errors = errors + ("audit log write failed",)
         return PurgeResult(
             target_id=target_id,
             dry_run=dry_run,
@@ -166,6 +212,7 @@ def purge_target(
             removed=result.details,
             errors=errors,
             audit_path=audit_path,
+            audit_ok=audit_ok,
             used_vendor_cli=result.used_vendor_cli,
             remove_mode="vendor-cli" if result.used_vendor_cli else "adapter-fallback",
             partial=partial,
@@ -182,7 +229,6 @@ def purge_target(
     mode_used: str | None = None
 
     for path in catalog_paths:
-        # already guarded; re-assert for clarity / resolve
         resolved = assert_purgeable(
             path, allowed_roots=allow_roots, target_id=target_id
         )
@@ -197,14 +243,7 @@ def purge_target(
         notes = clear_tree_best_effort(resolved, force_hard=force_hard)
         removed.extend(notes)
         mode_used = "hard" if force_hard else "recycle"
-        for n in notes:
-            if (
-                n.startswith("recycle failed")
-                or n.startswith("hard delete")
-                or n.startswith("skip ")
-                or n.startswith("root left")
-            ):
-                errors_list.append(n)
+        errors_list.extend(_collect_partial_notes(notes))
 
     bytes_after = 0
     if not dry_run:
@@ -216,8 +255,9 @@ def purge_target(
 
     partial = bool(errors_list)
     audit_path = None
+    audit_ok = None
     if not dry_run:
-        ap = append_audit(
+        ap, audit_ok = append_audit(
             {
                 "event": "purge",
                 "target_id": target_id,
@@ -234,6 +274,9 @@ def purge_target(
             }
         )
         audit_path = str(ap)
+        if not audit_ok:
+            partial = True
+            errors_list.append("audit log write failed")
 
     return PurgeResult(
         target_id=target_id,
@@ -243,6 +286,7 @@ def purge_target(
         removed=tuple(removed),
         errors=tuple(errors_list),
         audit_path=audit_path,
+        audit_ok=audit_ok,
         used_vendor_cli=False,
         remove_mode=mode_used or ("recycle" if not force_hard else "hard"),
         partial=partial,
@@ -272,6 +316,8 @@ def format_purge(result: PurgeResult) -> str:
         lines.append(f"  ! {err}")
     if result.audit_path:
         lines.append(f"  audit log: {result.audit_path}")
+    if result.audit_ok is False:
+        lines.append("  ! audit write failed")
     if result.dry_run:
         lines.append("")
         lines.append(f"To really clean: agent-roomba purge --yes {result.target_id}")

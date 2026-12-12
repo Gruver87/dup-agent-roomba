@@ -32,15 +32,56 @@ _last_scan: dict[str, Any] | None = None
 _DASH_TOKEN: str = secrets.token_urlsafe(24)
 
 
+def _loopback_host(hostname: str) -> bool:
+    h = (hostname or "").strip().lower().strip("[]")
+    return h in {"127.0.0.1", "localhost", "::1"}
+
+
 def _loopback_origin(value: str) -> bool:
-    v = (value or "").strip().lower()
+    """Exact scheme+host(+port) match — never prefix startswith (R01)."""
+    from urllib.parse import urlsplit
+
+    v = (value or "").strip()
     if not v:
-        return True  # same-origin navigations may omit Origin
-    return (
-        v.startswith("http://127.0.0.1")
-        or v.startswith("http://localhost")
-        or v.startswith("http://[::1]")
-    )
+        return False  # mutations must send Origin or Referer
+    try:
+        parts = urlsplit(v)
+    except ValueError:
+        return False
+    if parts.scheme.lower() != "http":
+        return False
+    if not _loopback_host(parts.hostname or ""):
+        return False
+    # Reject userinfo / weird nets; path may be present on Referer.
+    if parts.username or parts.password:
+        return False
+    return True
+
+
+def _loopback_host_header(value: str, *, port: int | None = None) -> bool:
+    """Host allow-list for every request (R01)."""
+    raw = (value or "").strip().lower()
+    if not raw:
+        return False
+    # Strip port
+    if raw.startswith("["):
+        # [::1]:8788
+        if "]" in raw:
+            host = raw[1 : raw.index("]")]
+            rest = raw[raw.index("]") + 1 :]
+            host_port = int(rest[1:]) if rest.startswith(":") and rest[1:].isdigit() else None
+        else:
+            return False
+    elif raw.count(":") == 1 and not raw.startswith("::"):
+        host, _, p = raw.partition(":")
+        host_port = int(p) if p.isdigit() else None
+    else:
+        host, host_port = raw, None
+    if not _loopback_host(host):
+        return False
+    if port is not None and host_port is not None and host_port != port:
+        return False
+    return True
 
 PLAIN_RU = {
     "ollama": "Локальные нейросети Ollama (большие файлы)",
@@ -453,8 +494,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
         status, payload, ctype = _json_bytes({"ok": False, "error": message}, code)
         self._send(status, payload, ctype)
 
+    def _server_port(self) -> int | None:
+        try:
+            return int(self.server.server_address[1])  # type: ignore[attr-defined]
+        except Exception:
+            return None
+
+    def _check_host_header(self) -> str | None:
+        host = self.headers.get("Host") or ""
+        if not _loopback_host_header(host, port=self._server_port()):
+            return "Host not allowed (localhost only)"
+        return None
+
     def _check_mutation_headers(self) -> str | None:
         """Return error message if POST is not allowed; None if OK."""
+        bad_host = self._check_host_header()
+        if bad_host:
+            return bad_host
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if ctype != "application/json":
             return "Content-Type must be application/json"
@@ -463,10 +519,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return "missing or invalid X-Roomba-Token"
         origin = self.headers.get("Origin") or ""
         referer = self.headers.get("Referer") or ""
-        if origin and not _loopback_origin(origin):
-            return "Origin not allowed (localhost only)"
-        if referer and not _loopback_origin(referer):
-            return "Referer not allowed (localhost only)"
+        if origin:
+            if not _loopback_origin(origin):
+                return "Origin not allowed (localhost only)"
+        elif referer:
+            if not _loopback_origin(referer):
+                return "Referer not allowed (localhost only)"
+        else:
+            return "Origin or Referer required (localhost only)"
+        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if site and site not in {"same-origin", "none", "same-site"}:
+            return "Sec-Fetch-Site not allowed"
         return None
 
     def _read_json(self) -> dict:
@@ -483,6 +546,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return data
 
     def do_GET(self) -> None:  # noqa: N802
+        bad_host = self._check_host_header()
+        if bad_host:
+            self._refuse_mutation(bad_host, 403)
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
@@ -624,7 +691,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 )
                 self._send(status, payload, ctype)
                 return
-            status, payload, ctype = _json_bytes(result)
+            code = 200 if result.get("ok") else 400
+            status, payload, ctype = _json_bytes(result, code)
             self._send(status, payload, ctype)
             return
 

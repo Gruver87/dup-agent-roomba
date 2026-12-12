@@ -38,6 +38,8 @@ def test_post_without_token_refused():
 
 
 def test_post_with_token_ok_dry_run():
+    from unittest.mock import MagicMock
+
     token = server._DASH_TOKEN
     body = json.dumps({"target": "pip", "dry_run": True}).encode()
     h = _FakeHandler(
@@ -46,9 +48,12 @@ def test_post_with_token_ok_dry_run():
             "Content-Length": str(len(body)),
             "X-Roomba-Token": token,
             "Origin": "http://127.0.0.1:8788",
+            "Host": "127.0.0.1:8788",
         },
         body,
     )
+    h.server = MagicMock()
+    h.server.server_address = ("127.0.0.1", 8788)
     h.path = "/api/purge"
     h.command = "POST"
     h.do_POST()

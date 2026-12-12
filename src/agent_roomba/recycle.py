@@ -6,8 +6,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-from agent_roomba.audit import append_audit
-from agent_roomba.sizes import format_bytes
+from agent_roomba.audit import AuditError, append_audit, ensure_audit_writable
 
 
 class RecycleError(Exception):
@@ -112,6 +111,12 @@ def empty_recycle_bin(*, dry_run: bool, confirm_yes: bool) -> dict:
         }
 
     try:
+        ensure_audit_writable()
+    except AuditError as exc:
+        raise RecycleError(str(exc)) from exc
+
+    # Fail-closed: do not swallow errors (R07).
+    try:
         proc = subprocess.run(
             [
                 "powershell",
@@ -119,7 +124,7 @@ def empty_recycle_bin(*, dry_run: bool, confirm_yes: bool) -> dict:
                 "-ExecutionPolicy",
                 "Bypass",
                 "-Command",
-                "Clear-RecycleBin -Force -ErrorAction SilentlyContinue",
+                "Clear-RecycleBin -Force -ErrorAction Stop",
             ],
             capture_output=True,
             text=True,
@@ -130,14 +135,45 @@ def empty_recycle_bin(*, dry_run: bool, confirm_yes: bool) -> dict:
         raise RecycleError(f"Clear-RecycleBin timed out: {exc}") from exc
 
     after = recycle_status()
-    append_audit(
+    stderr = (proc.stderr or "").strip()
+    empty_after = (after.item_count or 0) == 0
+    # Success = bin empty after; non-zero exit with residual items = fail (R07).
+    ok = empty_after and (proc.returncode == 0 or (status.item_count or 0) == 0)
+    if proc.returncode != 0 and not empty_after:
+        ok = False
+    elif empty_after:
+        ok = True
+    _, audit_ok = append_audit(
         {
             "event": "empty_recycle_bin",
             "before_count": status.item_count,
             "after_count": after.item_count,
             "powershell_code": proc.returncode,
+            "ok": ok,
+            "stderr": stderr[:500],
         }
     )
+    if not ok:
+        note = (
+            f"Clear-RecycleBin failed (exit={proc.returncode}). "
+            f"Сейчас: {after.note_ru}"
+        )
+        if stderr:
+            note += f" stderr: {stderr[:200]}"
+        return {
+            "ok": False,
+            "dry_run": False,
+            "partial": True,
+            "item_count_before": status.item_count,
+            "bytes_before": status.bytes_total,
+            "item_count_after": after.item_count,
+            "human_before": status.human_size,
+            "powershell_code": proc.returncode,
+            "audit_ok": audit_ok,
+            "note_ru": note,
+            "error": note,
+        }
+
     return {
         "ok": True,
         "dry_run": False,
@@ -145,9 +181,7 @@ def empty_recycle_bin(*, dry_run: bool, confirm_yes: bool) -> dict:
         "bytes_before": status.bytes_total,
         "item_count_after": after.item_count,
         "human_before": status.human_size,
-        "note_ru": (
-            "Корзина очищена."
-            if (after.item_count or 0) == 0
-            else f"Команда выполнена. Сейчас: {after.note_ru}"
-        ),
+        "powershell_code": proc.returncode,
+        "audit_ok": audit_ok,
+        "note_ru": "Корзина очищена.",
     }

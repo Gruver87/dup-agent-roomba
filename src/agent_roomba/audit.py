@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import Any
 
 
+class AuditError(Exception):
+    """Audit sink unavailable — refuse destructive work (R11)."""
+
+
 def audit_dir() -> Path:
     override = os.environ.get("AGENT_ROOMBA_HOME")
     if override:
@@ -20,8 +24,24 @@ def audit_log_path() -> Path:
     return audit_dir() / "audit.jsonl"
 
 
-def append_audit(event: dict[str, Any]) -> Path:
-    """Write one JSON line. Fail soft — never block purge success on log I/O."""
+def ensure_audit_writable() -> Path:
+    """Fail-closed probe before destructive ops. Returns audit log path."""
+    path = audit_log_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
+    except OSError as exc:
+        raise AuditError(f"refuse: audit log not writable ({path}): {exc}") from exc
+    return path
+
+
+def append_audit(event: dict[str, Any]) -> tuple[Path, bool]:
+    """Write one JSON line. Returns (path, wrote_ok)."""
     path = audit_log_path()
     payload = {
         "ts": datetime.now(timezone.utc).isoformat(),
@@ -29,8 +49,14 @@ def append_audit(event: dict[str, Any]) -> Path:
     }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(payload, ensure_ascii=False) + "\n"
         with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            fh.write(line)
+            fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
+        return path, True
     except OSError:
-        pass
-    return path
+        return path, False

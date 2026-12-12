@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from pathlib import Path
 
 from agent_roomba.adapters.base import AdapterResult
 from agent_roomba.catalog import get_target, resolve_existing
@@ -51,11 +52,22 @@ class PkgMgrAdapter:
         dry_run: bool,
         item_ids: list[str] | None = None,
         force_hard: bool = False,
+        validated_roots: list[Path] | None = None,
     ) -> AdapterResult:
         _ = item_ids
         details: list[str] = []
-        t = get_target(self.kind)
-        paths = resolve_existing(t) if t is not None else []
+        if validated_roots is not None:
+            paths = list(validated_roots)
+        else:
+            t = get_target(self.kind)
+            paths = resolve_existing(t) if t is not None else []
+        if not paths:
+            return AdapterResult(
+                ok=False,
+                dry_run=dry_run,
+                message=f"refuse: no validated roots for {self.kind}",
+                details=("no validated catalog roots",),
+            )
         before = sum(measure_path(p).bytes_total for p in paths)
 
         cmd: list[str] | None = None
@@ -83,10 +95,12 @@ class PkgMgrAdapter:
                 used_vendor_cli=bool(cmd),
             )
 
+        vendor_failed = False
         if cmd:
             proc = self._run(cmd)
             details.append((proc.stdout or proc.stderr or "").strip()[:1500] or " ".join(cmd))
             if proc.returncode != 0:
+                vendor_failed = True
                 details.append(f"vendor CLI exit {proc.returncode} — still clearing paths")
 
         # Vendor CLI often leaves selfcheck / empty dir shells — clear roots too
@@ -95,12 +109,25 @@ class PkgMgrAdapter:
         if paths:
             invalidate_many(paths)
 
-        after = sum(
-            measure_path(p).bytes_total for p in paths if p.exists()
-        )
+        after = sum(measure_path(p).bytes_total for p in paths if p.exists())
         freed = max(0, before - after)
+        partial_notes = [
+            d
+            for d in details
+            if any(
+                s in d.lower()
+                for s in (
+                    "recycle failed",
+                    "root left",
+                    "skip ",
+                    "vendor cli exit",
+                    "fail ",
+                )
+            )
+        ]
+        ok = (not vendor_failed) and (not partial_notes)
         return AdapterResult(
-            ok=True,
+            ok=ok,
             dry_run=False,
             message=(
                 f"{self.kind} cleaned: was {format_bytes(before)}, "

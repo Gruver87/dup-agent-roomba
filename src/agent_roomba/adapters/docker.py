@@ -6,13 +6,19 @@ import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 from agent_roomba.adapters.base import AdapterResult
 
 
 def _docker_host_is_remote() -> bool:
+    """Refuse non-local engines (tcp/ssh/http + DOCKER_CONTEXT)."""
     host = (os.environ.get("DOCKER_HOST") or "").strip().lower()
-    if host.startswith("tcp://") or host.startswith("ssh://"):
+    if host.startswith(("tcp://", "ssh://", "http://", "https://")):
+        return True
+    # Named context other than default/desktop-local is treated as remote-ish.
+    ctx = (os.environ.get("DOCKER_CONTEXT") or "").strip().lower()
+    if ctx and ctx not in {"default", "desktop-linux", "desktop-windows", "npipe"}:
         return True
     return False
 
@@ -84,8 +90,10 @@ class DockerAdapter:
         dry_run: bool,
         item_ids: list[str] | None = None,
         force_hard: bool = False,
+        validated_roots: list[Path] | None = None,
     ) -> AdapterResult:
         _ = force_hard
+        _ = validated_roots
         if _docker_host_is_remote():
             return AdapterResult(
                 ok=False,
