@@ -23,6 +23,8 @@ Flagship trailer (EN/RU, 1080p, Media QA `hard_fails=0`) rendered by [`dup-prese
 [**`media-dup-agent-roomba-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema).  
 **Honesty:** cleaning ≠ readiness grade / ≠ PASS. Dry-run first.
 
+Sibling flight recorder for MCP agent runs: [`dup-blackbox`](https://github.com/Gruver87/dup-blackbox) — separate product, no MCP merge.
+
 ## Простая установка (Windows)
 
 ### Вариант A — один клик (есть Python 3.11+)
