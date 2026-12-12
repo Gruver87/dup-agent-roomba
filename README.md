@@ -12,7 +12,9 @@ No accounts. No API keys. No cloud. Windows-first.
 
 [DUP Labs](https://github.com/Gruver87) · MIT · v0.5.8  
 [![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/dup-agent-roomba.svg)](https://pypi.org/project/dup-agent-roomba/)  
+[![PyPI](https://img.shields.io/pypi/v/dup-agent-roomba.svg)](https://pypi.org/project/dup-agent-roomba/)
+[![DUP Agent Roomba MCP – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
+[![DUP Agent Roomba MCP – quality score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)  
 
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
