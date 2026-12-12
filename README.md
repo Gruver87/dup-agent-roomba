@@ -10,8 +10,9 @@
 Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
 No accounts. No API keys. No cloud. Windows-first.
 
-[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.7  
-[![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)  
+[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.8  
+[![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/dup-agent-roomba.svg)](https://pypi.org/project/dup-agent-roomba/)  
 
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
@@ -52,9 +53,10 @@ Start-Agent-Roomba.bat
 ### Вариант C — pip
 
 ```bash
-pip install -e .
+pip install dup-agent-roomba
 agent-roomba dashboard
 # alias: agent-roomba-ui
+# contributors: pip install -e ".[dev]"
 ```
 
 ## Simple install (EN)

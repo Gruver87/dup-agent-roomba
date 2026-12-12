@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.8] - 2026-12-13
+
+Target release: v0.5.8
+
+- **PyPI:** Trusted Publishing (OIDC) via `.github/workflows/release.yml` job
+  `Publish to PyPI (OIDC)`. First wheel/sdist upload path. Distribution only —
+  not PASS / not soak. Safety fixes from 0.5.7 unchanged.
+
 ## [0.5.7] - 2026-12-13
 
 Target release: v0.5.7
