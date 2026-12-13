@@ -8,12 +8,14 @@ from typing import Any
 
 from agent_roomba import __version__
 from agent_roomba.adapters import get_adapter
+from agent_roomba.mcp_tdqs import enrich_tools
 from agent_roomba.purge import PurgeError, purge_target
 from agent_roomba.scan import scan_all
 
 PROTOCOL = "2024-11-05"
 
-TOOLS = [
+# Raw stubs; tools/list serves TDQS-enriched definitions (never deletes / never PASS).
+_TOOLS_RAW = [
     {
         "name": "roomba_scan",
         "description": "Scan known AI/agent disk caches. Read-only.",
@@ -65,6 +67,8 @@ TOOLS = [
         },
     },
 ]
+
+TOOLS = enrich_tools(_TOOLS_RAW)
 
 
 def _ok_text(payload: Any) -> dict:

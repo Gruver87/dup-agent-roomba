@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.9] - 2026-12-13
+
+Target release: v0.5.9
+
+- **MCP TDQS enrich** (`agent_roomba.mcp_tdqs`): long when/when-not descriptions,
+  MCP annotations (`readOnlyHint` etc.), per-parameter schema descriptions, sibling
+  routing for Glama Tool Definition Quality Score. Behavior unchanged — MCP still
+  never deletes. Not PASS / not soak.
+
 ## [0.5.8] - 2026-12-13
 
 Target release: v0.5.8
