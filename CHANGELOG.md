@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.10] - 2026-12-13
+
+Target release: v0.5.10
+
+- **MCP TDQS Presenter-style** — Call first / Not X sibling routing in
+  `agent_roomba.mcp_tdqs` (align with dup-presenter Glama ~A pattern). MCP still
+  never deletes. Not PASS / not soak.
+
 ## [0.5.9] - 2026-12-13
 
 Target release: v0.5.9

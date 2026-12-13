@@ -1,7 +1,7 @@
 """Glama TDQS enrichment for Agent Roomba MCP tools/list.
 
-Targets TDQS 1.2: purpose, when/when-not siblings, annotations, param descriptions.
-MCP surface stays fail-closed: never deletes; never PASS / soak.
+Presenter-grade pattern: front-loaded verb, Call first / Next / Not X,
+annotations, param descriptions. MCP never deletes; never PASS / soak.
 """
 
 from __future__ import annotations
@@ -35,12 +35,12 @@ PROP_DESCRIPTIONS: dict[str, str] = {
 TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     "roomba_scan": (
         "Scan AI/agent caches",
-        "Inventory known AI/agent disk caches (sizes, paths, reclaimable flags). "
-        "Read-only filesystem scan — never deletes. Use when you need a full catalog "
-        "map before deciding what to clean. When-not: roomba_clean_safe for low-risk "
-        "dry-run purge previews; roomba_purge_dry_run for one named target; "
-        "roomba_models for Ollama/Hugging Face model blobs (not generic caches). "
-        "Scan ≠ cleaned / ≠ PASS.",
+        "Discovery inventory: scan known AI/agent disk caches and return sizes/paths/"
+        "reclaimable flags (optional only/min_mb/reclaimable). Call first so "
+        "roomba_purge_dry_run and roomba_clean_safe get exact target ids. Read-only — "
+        "never deletes. Not model-store listing (roomba_models), not one-target "
+        "purge preview (roomba_purge_dry_run), not multi low-risk reclaim preview "
+        "(roomba_clean_safe). Scan ≠ cleaned / ≠ PASS.",
         True,
         False,
         True,
@@ -48,12 +48,11 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "roomba_models": (
         "List model stores",
-        "List Ollama and/or Hugging Face installed models and partial blobs via "
-        "adapters (source=all|ollama|huggingface). Read-only inventory of model "
-        "stores — not a generic cache scan. Use when auditing model disk use. "
-        "When-not: roomba_scan for vendor/agent caches; roomba_purge_dry_run to "
-        "preview deleting a catalog target; roomba_clean_safe for low-risk cache "
-        "previews. Models list ≠ deleted / ≠ PASS.",
+        "List Ollama and/or Hugging Face installed models and partial blobs "
+        "(source=all|ollama|huggingface). Read-only adapter inventory of model stores. "
+        "Not a generic cache scan (roomba_scan), not purge preview "
+        "(roomba_purge_dry_run), not low-risk reclaim preview (roomba_clean_safe). "
+        "Models list ≠ deleted / ≠ PASS.",
         True,
         False,
         True,
@@ -61,12 +60,11 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "roomba_purge_dry_run": (
         "Dry-run one purge target",
-        "Dry-run purge preview for a single catalog target id (required). Returns "
-        "what would be removed — MCP never deletes and never confirms destructive "
-        "apply. Use when you already know the target id from roomba_scan. When-not: "
-        "roomba_clean_safe to preview many low-risk reclaimable targets at once; "
-        "roomba_scan for inventory without purge planning; roomba_models for model "
-        "stores. Dry-run ≠ delete / ≠ PASS.",
+        "Dry-run purge preview for one catalog target id (required; optional items). "
+        "Returns what would be removed — MCP never deletes and never applies --yes. "
+        "Use after roomba_scan when you already know the target. Not multi-target "
+        "low-risk reclaim (roomba_clean_safe), not full inventory (roomba_scan), "
+        "not model stores (roomba_models). Dry-run ≠ delete / ≠ PASS.",
         True,
         False,
         True,
@@ -75,11 +73,10 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     "roomba_clean_safe": (
         "Preview low-risk reclaim",
         "Dry-run only: preview reclaimable low-risk catalog targets (pip/uv/npm/"
-        "cargo/… caches) above optional min_mb. Builds purge previews without "
-        "deleting — MCP never applies --yes. Use for a safe multi-target reclaim "
-        "plan. When-not: roomba_purge_dry_run for one explicit target; roomba_scan "
-        "for full inventory including higher-risk hits; roomba_models for model "
-        "blobs. Preview ≠ cleaned / ≠ PASS.",
+        "cargo/… caches) above optional min_mb; builds purge previews without "
+        "deleting. Use for a safe multi-target reclaim plan. Not one explicit "
+        "target (roomba_purge_dry_run), not full inventory including higher-risk "
+        "(roomba_scan), not model blobs (roomba_models). Preview ≠ cleaned / ≠ PASS.",
         True,
         False,
         True,
@@ -124,7 +121,7 @@ def enrich_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if len(desc) < MIN_DESC_LEN:
                 tool["description"] = (
                     f"{desc} Use for Agent Roomba local cache/model inventory. "
-                    "When-not: prefer a more specific roomba_* sibling. "
+                    "Not a more specific roomba_* sibling when one fits. "
                     "MCP never deletes — observation ≠ PASS."
                 ).strip()
 
