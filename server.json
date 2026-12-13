@@ -3,7 +3,7 @@
   "name": "io.github.Gruver87/dup-agent-roomba",
   "title": "DUP Agent Roomba",
   "description": "Local AI/agent disk junk cleaner MCP (scan/models/purge dry-run only). Catalog allow-list. Never deletes via MCP. Not PASS. DUP Labs.",
-  "version": "0.5.10",
+  "version": "0.5.11",
   "repository": {
     "url": "https://github.com/Gruver87/dup-agent-roomba",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "dup-agent-roomba",
-      "version": "0.5.10",
+      "version": "0.5.11",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

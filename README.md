@@ -10,7 +10,7 @@
 Discover → explain risk → dry-run → Recycle Bin (or vendor CLI).  
 No accounts. No API keys. No cloud. Windows-first.
 
-[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.10  
+[DUP Labs](https://github.com/Gruver87) · MIT · v0.5.11  
 [![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dup-agent-roomba.svg)](https://pypi.org/project/dup-agent-roomba/)
 [![DUP Agent Roomba MCP – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
@@ -70,7 +70,12 @@ agent-roomba dashboard
 - **B:** `.\scripts\build_exe.ps1` → run `dist\AgentRoomba.exe` anywhere  
 - **C:** `pip install -e .` then `agent-roomba dashboard`
 
-UI: RU | EN switch in the header. Localhost only.
+UI: RU/EN/ES/PT/DE · theme · clocks · Open… · Scratch. Localhost only. `ready=false`.  
+[`docs/CONSOLE.md`](docs/CONSOLE.md)
+
+| Русский | English |
+|---------|---------|
+| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
 
 ## Commands
 

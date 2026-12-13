@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import subprocess
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,6 +31,79 @@ _scan_lock = threading.Lock()
 _last_scan: dict[str, Any] | None = None
 # Per-process CSRF token for mutating POSTs (injected into index.html).
 _DASH_TOKEN: str = secrets.token_urlsafe(24)
+
+
+def roomba_home() -> Path:
+    return Path.home() / ".agent-roomba"
+
+
+def scratch_map() -> dict[str, Any]:
+    """Where audit/history live. Not PASS. Never wipes DUP_Projects."""
+    home = roomba_home()
+    audit = audit_log_path()
+    return {
+        "ok": True,
+        "ready": False,
+        "roomba_home": str(home),
+        "roomba_home_exists": home.is_dir(),
+        "audit_path": str(audit),
+        "audit_exists": Path(audit).is_file(),
+        "note": (
+            "Scratch map — ~/.agent-roomba audit/history. "
+            "Not DUP_Projects. Not PASS."
+        ),
+    }
+
+
+def browse_folder(*, initial: str = "", title: str = "Roomba — folder") -> dict[str, Any]:
+    """Native FolderBrowserDialog (Windows). On POSIX paste path by hand."""
+    start = (initial or "").strip().replace("'", "")
+    start_line = ""
+    if start and Path(start).is_dir():
+        start_line = f"$d.SelectedPath = '{start}'; "
+    safe_title = title.replace("'", "")
+    script = (
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "$owner = New-Object System.Windows.Forms.Form; "
+        "$owner.TopMost = $true; "
+        "$owner.ShowInTaskbar = $false; "
+        "$owner.WindowState = 'Minimized'; "
+        "$owner.Show(); "
+        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        f"$d.Description = '{safe_title}'; "
+        "$d.ShowNewFolderButton = $false; "
+        + start_line
+        + "$r = $d.ShowDialog($owner); "
+        "$owner.Dispose(); "
+        "if ($r -eq [System.Windows.Forms.DialogResult]::OK) "
+        "{ [Console]::Out.Write($d.SelectedPath) }"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-STA", "-Command", script],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "error": str(exc), "ready": False}
+    chosen = (proc.stdout or "").strip()
+    if not chosen:
+        return {"ok": False, "cancelled": True, "error": "cancelled", "ready": False}
+    path = Path(chosen).expanduser()
+    try:
+        path = path.resolve()
+    except OSError as exc:
+        return {"ok": False, "error": str(exc), "ready": False}
+    if not path.is_dir():
+        return {"ok": False, "error": f"not a directory: {path}", "ready": False}
+    return {
+        "ok": True,
+        "path": str(path),
+        "ready": False,
+        "note": "Folder chosen — not PASS. Catalog purge still allow-listed.",
+    }
 
 
 def _loopback_host(hostname: str) -> bool:
@@ -487,6 +561,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         self.send_header("Pragma", "no-cache")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(body)
 
@@ -558,6 +634,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             index = STATIC_DIR / "index.html"
             html = index.read_text(encoding="utf-8")
             html = html.replace("__ROOMBA_TOKEN__", _DASH_TOKEN)
+            html = html.replace("__ROOMBA_VERSION__", __version__)
             body = html.encode("utf-8")
             self._send(200, body, "text/html; charset=utf-8")
             return
@@ -565,11 +642,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
             status, body, ctype = _json_bytes(
                 {
                     "ok": True,
+                    "ready": False,
                     "version": __version__,
                     "bind": "127.0.0.1",
                     "csrf": True,
+                    "scratch": scratch_map(),
+                    "honesty_en": "green Clean = catalog dry-run/confirm · not PASS · ready=false",
+                    "honesty_ru": "зелёный Чистить = каталог dry-run/confirm · не PASS · ready=false",
                 }
             )
+            self._send(status, body, ctype)
+            return
+        if path == "/api/scratch":
+            status, body, ctype = _json_bytes(scratch_map())
             self._send(status, body, ctype)
             return
         if path == "/api/doctor":
@@ -651,6 +736,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send(status, payload, ctype)
             return
 
+        if parsed.path == "/api/browse-folder":
+            status, payload, ctype = _json_bytes(
+                browse_folder(
+                    initial=str(body.get("path") or roomba_home()),
+                    title=str(body.get("title") or "Roomba — folder"),
+                )
+            )
+            self._send(status, payload, ctype)
+            return
+
         if parsed.path == "/api/scan/start":
             min_mb = float(body.get("min_mb") or 0)
             status, payload, ctype = _json_bytes(_start_scan_async(min_mb=min_mb))
@@ -713,9 +808,9 @@ def run_dashboard(
     httpd = ThreadingHTTPServer((host, port), DashboardHandler)
     url = f"http://{host}:{port}/"
     print("=" * 64)
-    print(f"Agent Roomba dashboard {__version__}")
+    print(f"Agent Roomba console {__version__}")
     print(f"Open: {url}")
-    print("Local only. Ctrl+C to stop.")
+    print("Local only. ready=false. Ctrl+C to stop.")
     print("=" * 64)
 
     if open_browser:

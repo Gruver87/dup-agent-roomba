@@ -1,0 +1,12 @@
+---
+description: Qwen/DeepSeek audits must use real APIs — never Grok Task stand-in
+alwaysApply: true
+---
+
+# Qwen + DeepSeek = real APIs
+
+When the user says **Qwen / Квин** and/or **DeepSeek / Дипсик** (audit, deliberation, «дай команду»):
+
+- **Forbidden:** Cursor Task/subagent with Grok/Claude/Composer as a stand-in.
+- **Required:** DeepSeek via `DUP_LLM_API_KEY` → `api.deepseek.com`; Qwen via Ollama `qwen2.5:14b` or DashScope (`DASHSCOPE_API_KEY`). DashScope 401 → report, do not swap to Grok.
+- Write real runner lines into `docs/deliberation/*`. Never print keys. Never invent PASS/soak.

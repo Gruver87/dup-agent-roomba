@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" translate="no" data-theme="dark" data-density="regular">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agent Roomba — console 0.5.6</title>
+  <title>Agent Roomba — console __ROOMBA_VERSION__</title>
   <meta name="roomba-token" content="__ROOMBA_TOKEN__" />
+  <meta name="google" content="notranslate" />
+  <meta name="color-scheme" content="dark light" />
   <style>
     :root {
       --bg: #0f1419;
@@ -19,6 +21,30 @@
       --line: #2c3a4a;
       --font: "Segoe UI", system-ui, sans-serif;
     }
+    html[data-theme="light"] {
+      --bg: #f3efe6; --panel: #fffdf8; --panel2: #efe9de; --text: #1b1d22;
+      --muted: #5c5860; --accent: #1565c0; --ok: #0d7a4a; --warn: #8a6200;
+      --danger: #c42348; --line: #d8d2c6;
+    }
+    @media (prefers-color-scheme: light) {
+      html[data-theme="system"] {
+        --bg: #f3efe6; --panel: #fffdf8; --panel2: #efe9de; --text: #1b1d22;
+        --muted: #5c5860; --accent: #1565c0; --ok: #0d7a4a; --warn: #8a6200;
+        --danger: #c42348; --line: #d8d2c6;
+      }
+    }
+    html[data-theme="light"] body, html[data-theme="system"] body { background: var(--bg); }
+    html[data-density="compact"] body { font-size: 14px; }
+    .seg { display:inline-flex; gap:2px; border:1px solid var(--line); border-radius:8px; padding:2px; }
+    .seg button { padding:.3rem .5rem; font-size:.75rem; font-weight:700; background:transparent; color:var(--muted); }
+    .seg button.on, .seg button.active { background:var(--accent); color:#041018; }
+    html[data-theme="light"] .seg button.on, html[data-theme="light"] .seg button.active { color:#fff; }
+    .clocks { font-size:.75rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .path-read { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; color:var(--accent); word-break:break-all; margin-top:.35rem; }
+    .pill { display:inline-flex; padding:2px 8px; border-radius:999px; font-size:.72rem; border:1px solid var(--line); color:var(--muted); }
+    .help { display:none; margin:0.4rem 1.5rem 0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:0.9rem 1rem; font-size:0.88rem; line-height:1.45; }
+    .help.open { display:block; }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -211,24 +237,48 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span style="color:#8b9bb0;font-size:0.85rem">v0.5.6</span></h1>
-      <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.</div>
+      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span id="verLabel" style="color:var(--muted);font-size:0.85rem">v__ROOMBA_VERSION__</span></h1>
+      <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно. ready всегда false.</div>
       <div id="status" data-i18n="status_start">Старт…</div>
+      <div id="pathRead" class="path-read">—</div>
+      <div id="scratchLine" class="sub"></div>
       <div id="scanProgress" class="sub" style="margin-top:0.35rem"></div>
     </div>
-    <div class="actions">
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" id="langRu" data-lang="ru">RU</button>
-        <button type="button" id="langEn" data-lang="en">EN</button>
+    <div class="actions" style="flex-direction:column;align-items:flex-end;">
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <span id="clocks" class="clocks"></span>
+        <span id="healthPill" class="pill">ready=false</span>
+        <div class="seg lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="es">ES</button>
+          <button type="button" data-lang="pt">PT</button>
+          <button type="button" data-lang="de">DE</button>
+        </div>
+        <div class="seg" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="dark" data-i18n="th_dark">Тёмная</button>
+          <button type="button" data-theme-set="light" data-i18n="th_light">Светлая</button>
+          <button type="button" data-theme-set="system" data-i18n="th_sys">Система</button>
+        </div>
+        <div class="seg" role="group" aria-label="Density">
+          <button type="button" data-den="regular" data-i18n="den_reg">Обычная</button>
+          <button type="button" data-den="compact" data-i18n="den_cmp">Компакт</button>
+        </div>
+        <button type="button" id="btnHelp" onclick="toggleHelp()" data-i18n="btn_help">Инструкция</button>
       </div>
-      <button type="button" id="btnDoctor" onclick="window.RR.doctor()" data-i18n="btn_doctor">Что есть</button>
-      <button type="button" class="primary" id="btnScan" onclick="window.RR.scan()" data-i18n="btn_scan">Сканировать</button>
-      <button type="button" id="btnModels" onclick="window.RR.models()" data-i18n="btn_models">Модели</button>
-      <button type="button" id="btnHistory" onclick="window.RR.history()" data-i18n="btn_history">История</button>
-      <button type="button" id="btnRecycleInfo" onclick="window.RR.recycle()" data-i18n="btn_recycle">Корзина</button>
-      <button type="button" class="warn" id="btnRecycleEmpty" onclick="window.RR.emptyRecycle()" data-i18n="btn_empty_recycle">Очистить Корзину</button>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:flex-end;margin-top:0.45rem;">
+        <button type="button" id="btnOpen" onclick="window.RR.openFolder()" data-i18n="btn_open">Открыть…</button>
+        <button type="button" id="btnScratch" onclick="window.RR.refreshScratch()" data-i18n="btn_scratch">Scratch</button>
+        <button type="button" id="btnDoctor" onclick="window.RR.doctor()" data-i18n="btn_doctor">Что есть</button>
+        <button type="button" class="primary" id="btnScan" onclick="window.RR.scan()" data-i18n="btn_scan">Сканировать</button>
+        <button type="button" id="btnModels" onclick="window.RR.models()" data-i18n="btn_models">Модели</button>
+        <button type="button" id="btnHistory" onclick="window.RR.history()" data-i18n="btn_history">История</button>
+        <button type="button" id="btnRecycleInfo" onclick="window.RR.recycle()" data-i18n="btn_recycle">Корзина</button>
+        <button type="button" class="warn" id="btnRecycleEmpty" onclick="window.RR.emptyRecycle()" data-i18n="btn_empty_recycle">Очистить Корзину</button>
+      </div>
     </div>
   </header>
+  <div id="helpPanel" class="help"></div>
 
   <main>
     <div class="banner" id="banner" data-i18n="banner_default">Если кнопки «молчат» — смотри Журнал внизу и полоску статуса.</div>
@@ -295,10 +345,14 @@
     var I18N = {
       ru: {
         title_console: "консоль",
-        subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно.",
+        th_dark: "Тёмная", th_light: "Светлая", th_sys: "Система",
+        den_reg: "Обычная", den_cmp: "Компакт",
+        btn_help: "Инструкция", btn_open: "Открыть…", btn_scratch: "Scratch",
+        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak<ol><li><b>Открыть…</b> — папка (Windows dialog; POSIX — путь вручную). Purge всё равно только по каталогу.</li><li>Сканировать → зелёные Чистить (кэши) / просмотр моделей.</li><li>Scratch — ~/.agent-roomba, не DUP_Projects.</li></ol>",
+        subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно. ready всегда false.",
         status_start: "Старт…",
         status_busy: "Работаю…",
-        status_ready: "Готово · v0.5.6",
+        status_ready: "Консоль · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
         dlg_phrase_label: "Введите КОРЗИНА (удалит и не-AI файлы безвозвратно)",
         dlg_phrase_needed: "Нужна фраза подтверждения",
         dlg_modal_fail: "Диалог недоступен — действие отменено (fail-closed).",
@@ -391,7 +445,7 @@
         flash_recycle: "Смотрю Корзину Windows…",
         flash_preview: "Превью…",
         flash_clean: "Очистка…",
-        flash_ready: "Консоль v0.5.6. Сначала «Сканировать», потом зелёные «Чистить».",
+        flash_ready: "Консоль v__ROOMBA_VERSION__. Сначала «Сканировать», потом зелёные «Чистить». ready=false.",
         flash_nothing: "Нечего подтверждать — выбери цель",
         flash_guard: "{msg} — жми «Да» ещё раз (форс)",
         flash_refuse: "Отказ: {msg}",
@@ -402,10 +456,14 @@
       },
       en: {
         title_console: "console",
-        subtitle: "Top buttons refresh data. Green rows are safe to clean.",
+        th_dark: "Dark", th_light: "Light", th_sys: "System",
+        den_reg: "Regular", den_cmp: "Compact",
+        btn_help: "Help", btn_open: "Open…", btn_scratch: "Scratch",
+        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak<ol><li><b>Open…</b> — folder dialog on Windows; paste path on POSIX. Purge stays catalog allow-listed.</li><li>Scan → green Clean (caches) / review models.</li><li>Scratch — ~/.agent-roomba, not DUP_Projects.</li></ol>",
+        subtitle: "Top buttons refresh data. Green rows are safe to clean. ready always false.",
         status_start: "Starting…",
         status_busy: "Working…",
-        status_ready: "Ready · v0.5.6",
+        status_ready: "Console · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
         dlg_phrase_label: "Type RECYCLE or EMPTY (deletes non-AI files too, permanent)",
         dlg_phrase_needed: "Confirmation phrase required",
         dlg_modal_fail: "Dialog unavailable — action cancelled (fail-closed).",
@@ -498,7 +556,7 @@
         flash_recycle: "Checking Recycle Bin…",
         flash_preview: "Preview…",
         flash_clean: "Cleaning…",
-        flash_ready: "Console v0.5.6. Scan first, then green Clean.",
+        flash_ready: "Console v__ROOMBA_VERSION__. Scan first, then green Clean. ready=false.",
         flash_nothing: "Nothing to confirm — pick a target",
         flash_guard: "{msg} — press Yes again (force)",
         flash_refuse: "Refused: {msg}",
@@ -506,13 +564,47 @@
         timeout: "Timeout {n}s. Restart dashboard and Ctrl+F5.",
         note_preview: "Preview done",
         note_done: "Done"
+      },
+      es: {
+        title_console: "consola", subtitle: "Botones arriba actualizan datos. ready siempre false.",
+        status_start: "Inicio…", status_busy: "Trabajando…",
+        status_ready: "Consola · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        th_dark: "Oscuro", th_light: "Claro", th_sys: "Sistema", den_reg: "Normal", den_cmp: "Compacto",
+        btn_help: "Ayuda", btn_open: "Abrir…", btn_scratch: "Scratch",
+        btn_doctor: "Qué hay", btn_scan: "Escanear", btn_models: "Modelos",
+        btn_history: "Historial", btn_recycle: "Papelera", btn_empty_recycle: "Vaciar papelera",
+        flash_ready: "Consola v__ROOMBA_VERSION__. Escanea primero. ready=false.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
+      },
+      pt: {
+        title_console: "console", subtitle: "Botões no topo atualizam dados. ready sempre false.",
+        status_start: "Início…", status_busy: "Trabalhando…",
+        status_ready: "Console · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        th_dark: "Escuro", th_light: "Claro", th_sys: "Sistema", den_reg: "Normal", den_cmp: "Compacto",
+        btn_help: "Ajuda", btn_open: "Abrir…", btn_scratch: "Scratch",
+        btn_doctor: "O que há", btn_scan: "Escanear", btn_models: "Modelos",
+        btn_history: "Histórico", btn_recycle: "Lixeira", btn_empty_recycle: "Esvaziar lixeira",
+        flash_ready: "Console v__ROOMBA_VERSION__. Escaneie primeiro. ready=false.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
+      },
+      de: {
+        title_console: "Konsole", subtitle: "Obere Buttons aktualisieren Daten. ready immer false.",
+        status_start: "Start…", status_busy: "Arbeite…",
+        status_ready: "Konsole · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        th_dark: "Dunkel", th_light: "Hell", th_sys: "System", den_reg: "Normal", den_cmp: "Kompakt",
+        btn_help: "Hilfe", btn_open: "Öffnen…", btn_scratch: "Scratch",
+        btn_doctor: "Was da ist", btn_scan: "Scannen", btn_models: "Modelle",
+        btn_history: "Verlauf", btn_recycle: "Papierkorb", btn_empty_recycle: "Papierkorb leeren",
+        flash_ready: "Konsole v__ROOMBA_VERSION__. Zuerst scannen. ready=false.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
       }
+
     };
 
     var lang = "ru";
     try {
       var saved = localStorage.getItem("roomba_lang");
-      if (saved === "en" || saved === "ru") lang = saved;
+      if (["ru","en","es","pt","de"].indexOf(saved) >= 0) lang = saved;
     } catch (e) {}
 
     var logEl = document.getElementById("log");
@@ -528,7 +620,7 @@
     var busyCount = 0;
 
     function t(key, vars) {
-      var s = (I18N[lang] && I18N[lang][key]) || (I18N.ru[key]) || key;
+      var s = (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]) || (I18N.ru[key]) || key;
       if (vars) {
         Object.keys(vars).forEach(function (k) {
           s = s.split("{" + k + "}").join(String(vars[k]));
@@ -547,9 +639,12 @@
         var key = el.getAttribute("data-i18n");
         if (key) el.textContent = t(key);
       });
-      document.getElementById("langRu").classList.toggle("active", lang === "ru");
-      document.getElementById("langEn").classList.toggle("active", lang === "en");
-      document.title = "Agent Roomba — " + t("title_console") + " 0.5.6";
+      document.querySelectorAll("[data-lang]").forEach(function (b) {
+        var on = b.getAttribute("data-lang") === lang;
+        b.classList.toggle("active", on);
+        b.classList.toggle("on", on);
+      });
+      document.title = "Agent Roomba — " + t("title_console") + " __ROOMBA_VERSION__";
       if (busyCount === 0) {
         document.getElementById("status").textContent = t("status_ready");
       }
@@ -1031,11 +1126,108 @@
       setLang: setLang
     };
 
-    document.getElementById("langRu").onclick = function () { setLang("ru"); };
-    document.getElementById("langEn").onclick = function () { setLang("en"); };
+
+    var theme = "dark";
+    var density = "regular";
+    try {
+      var th = localStorage.getItem("roomba_theme");
+      if (th === "dark" || th === "light" || th === "system") theme = th;
+      var den = localStorage.getItem("roomba_density");
+      if (den === "regular" || den === "compact") density = den;
+    } catch (e) {}
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+        b.classList.toggle("on", b.getAttribute("data-theme-set") === theme);
+      });
+    }
+    function applyDensity() {
+      document.documentElement.setAttribute("data-density", density);
+      document.querySelectorAll("[data-den]").forEach(function (b) {
+        b.classList.toggle("on", b.getAttribute("data-den") === density);
+      });
+    }
+    function tickClocks() {
+      function fmt(tz) {
+        try {
+          return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date());
+        } catch (e) { return "--:--:--"; }
+      }
+      var el = document.getElementById("clocks");
+      if (el) el.textContent = "LOC " + new Date().toLocaleTimeString() + " · UTC " + fmt("UTC") + " · NY " + fmt("America/New_York") + " · LON " + fmt("Europe/London");
+    }
+    function toggleHelp() {
+      var hp = document.getElementById("helpPanel");
+      if (hp) hp.classList.toggle("open");
+    }
+    window.toggleHelp = toggleHelp;
+    function setTheme(next) {
+      theme = next;
+      try { localStorage.setItem("roomba_theme", theme); } catch (e) {}
+      applyTheme();
+    }
+    function setDensity(next) {
+      density = next === "compact" ? "compact" : "regular";
+      try { localStorage.setItem("roomba_density", density); } catch (e) {}
+      applyDensity();
+    }
+    function openFolder() {
+      setBusy(true);
+      api("/api/browse-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Roomba-Token": roombaToken() },
+        body: JSON.stringify({ path: (document.getElementById("pathRead").dataset.path || "") })
+      }).then(function (d) {
+        if (d.cancelled) { flash("cancelled", true); return; }
+        if (!d.ok) throw new Error(d.error || "browse failed");
+        var el = document.getElementById("pathRead");
+        el.textContent = "focus: " + d.path;
+        el.dataset.path = d.path;
+        flash(d.path);
+        log("open folder " + d.path);
+      }).catch(function (e) {
+        flash(e.message, true);
+        log("FAIL " + e.message);
+      }).finally(function () { setBusy(false); });
+    }
+    function refreshScratch() {
+      api("/api/scratch").then(function (d) {
+        document.getElementById("scratchLine").textContent =
+          "scratch: " + (d.audit_path || d.roomba_home || "—") + " · ready=false · ≠ PASS";
+        log(JSON.stringify(d));
+      }).catch(function (e) { flash(e.message, true); });
+    }
+    function bootHealth() {
+      api("/api/health").then(function (d) {
+        var pill = document.getElementById("healthPill");
+        if (pill) pill.textContent = "v" + (d.version || "") + " · ready=" + String(!!d.ready);
+        if (d.scratch) {
+          document.getElementById("scratchLine").textContent =
+            "scratch: " + (d.scratch.audit_path || d.scratch.roomba_home || "—") + " · ready=false";
+        }
+      }).catch(function () {});
+    }
+    window.RR.openFolder = openFolder;
+    window.RR.refreshScratch = refreshScratch;
+    document.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.onclick = function () { setLang(b.getAttribute("data-lang")); };
+    });
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+      b.onclick = function () { setTheme(b.getAttribute("data-theme-set")); };
+    });
+    document.querySelectorAll("[data-den]").forEach(function (b) {
+      b.onclick = function () { setDensity(b.getAttribute("data-den")); };
+    });
+    applyTheme();
+    applyDensity();
+    tickClocks();
+    setInterval(tickClocks, 1000);
+    bootHealth();
+    var hp0 = document.getElementById("helpPanel");
+    if (hp0) hp0.innerHTML = t("help_html");
 
     applyStaticI18n();
-    log("UI v0.5.6 ready · lang=" + lang);
+    log("UI v__ROOMBA_VERSION__ · lang=" + lang + " · ready=false");
     flash(t("flash_ready"));
     doctor();
     setTimeout(function () { history(); }, 500);

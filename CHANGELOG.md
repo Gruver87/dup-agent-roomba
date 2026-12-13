@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.11] - 2026-12-14
+
+Target release: v0.5.11
+
+- **Console kit (Roomba skills, not Faultline/ProofPack):** Open… folder dialog,
+  RU/EN/ES/PT/DE chrome, dark/light/system, density, world clocks, Help, Scratch
+  map (`~/.agent-roomba`). Health keeps ``ready=false``. Frame denial headers.
+  Screenshots ``docs/console/``. Deliberation ``docs/deliberation/*0.5.11*``
+  (real DeepSeek API + Ollama Qwen — not Grok Task). Docs: ``docs/CONSOLE.md``.
+  Purge stays catalog allow-listed. Not PASS / not soak.
+
 ## [0.5.10] - 2026-12-13
 
 Target release: v0.5.10
