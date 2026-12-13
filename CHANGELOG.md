@@ -4,6 +4,8 @@
 
 Target release: v0.5.11
 
+PyPI OIDC / Release run: https://github.com/Gruver87/dup-agent-roomba/actions/runs/49168566333
+
 - **Console kit (Roomba skills, not Faultline/ProofPack):** Open… folder dialog,
   RU/EN/ES/PT/DE chrome, dark/light/system, density, world clocks, Help, Scratch
   map (`~/.agent-roomba`). Health keeps ``ready=false``. Frame denial headers.
