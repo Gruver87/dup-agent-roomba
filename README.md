@@ -14,7 +14,10 @@ No accounts. No API keys. No cloud. Windows-first.
 [![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dup-agent-roomba.svg)](https://pypi.org/project/dup-agent-roomba/)
 [![DUP Agent Roomba MCP – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
-[![DUP Agent Roomba MCP – quality score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)  
+[![DUP Agent Roomba MCP – quality score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
+[![DUP Agent Roomba MCP on mcprush](https://mcprush.com/badge/dup-agent-roomba-mcp/score.svg)](https://mcprush.com/to/dup-agent-roomba-mcp?ref=badge)
+[![DUP Agent Roomba — listed on Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-gruver87-dup-agent-roomba?utm_source=badge)
+
 
 Repo: https://github.com/Gruver87/dup-agent-roomba
 
