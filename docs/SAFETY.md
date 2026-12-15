@@ -24,4 +24,4 @@
 - `roomba_scan` / `roomba_purge_dry_run` — только чтение / preview
 - `roomba_clean` удаляет **только** при `confirm: true` (в корзину, без `--force-hard`)
 
-Очистка кэша ≠ «агент готов» / ≠ soak. Границы заявлений — [`LIMITS.md`](LIMITS.md).
+Границы заявлений — [`LIMITS.md`](LIMITS.md).

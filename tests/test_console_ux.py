@@ -1,4 +1,4 @@
-"""Console UX markers — chrome kit + Roomba actions (never PASS)."""
+"""Dashboard UX markers — chrome kit + Roomba actions."""
 
 from __future__ import annotations
 
@@ -27,7 +27,9 @@ class ConsoleUxTests(unittest.TestCase):
         self.assertIn("X-Roomba-Token", html)
         self.assertIn("helpPanel", html)
         self.assertIn("/api/browse-folder", html)
-        self.assertIn("ready=false", html)
+        self.assertIn("Dashboard", html)
+        self.assertIn("title_dashboard", html)
+        self.assertNotIn("ready=false", html)
         self.assertIn("btn_scan", html)
         self.assertNotIn("SILENT_GREEN", html)
         self.assertNotIn("faultline", html.lower())
