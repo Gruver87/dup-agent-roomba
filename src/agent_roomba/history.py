@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
 from agent_roomba.audit import audit_log_path
 from agent_roomba.sizes import format_bytes

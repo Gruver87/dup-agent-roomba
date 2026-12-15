@@ -8,7 +8,6 @@ import unittest
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 
-from agent_roomba.dashboard import server as dash
 from agent_roomba.dashboard.server import DashboardHandler, scratch_map
 
 
@@ -53,7 +52,7 @@ class ConsolePulpitTests(unittest.TestCase):
                 },
             )
             res = conn.getresponse()
-            bad = json.loads(res.read().decode("utf-8"))
+            json.loads(res.read().decode("utf-8"))
             self.assertEqual(res.status, 403)
             conn.close()
         finally:

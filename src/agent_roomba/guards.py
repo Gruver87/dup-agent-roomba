@@ -105,7 +105,6 @@ def running_guard_for(target_id: str) -> dict:
 
 def looks_like_credential(path: Path | str) -> bool:
     text = str(path).replace("\\", "/")
-    lower = text.lower()
     if _CREDENTIAL_NAME_RE.search(text):
         return True
     parts = {p.lower() for p in Path(text).parts}

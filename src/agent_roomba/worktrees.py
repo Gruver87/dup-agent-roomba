@@ -121,7 +121,6 @@ def scan_worktrees(roots: list[Path] | None = None) -> list[WorktreeHit]:
 
 def remove_worktree(path: str, *, dry_run: bool, force: bool = False) -> str:
     p = Path(path)
-    parent = p
     # Find a git common dir by walking up
     probe = p if p.is_dir() else p.parent
     repo = None
