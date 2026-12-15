@@ -17,8 +17,7 @@
 
 [![Watch Roomba cinema EN](https://raw.githubusercontent.com/Gruver87/dup-presenter/main/docs/media/dup-agent-roomba-cinema-en-thumb.jpg)](https://github.com/Gruver87/dup-presenter/releases/download/media-dup-agent-roomba-cinema/dup-agent-roomba-cinema-en.mp4)
 
-Flagship trailer (EN/RU, 1080p) — [`dup-presenter`](https://github.com/Gruver87/dup-presenter) · [**`media-dup-agent-roomba-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema).  
-**Honesty:** cleaning ≠ readiness / ≠ PASS. Dry-run first.
+Flagship trailer (EN/RU, 1080p) — [`dup-presenter`](https://github.com/Gruver87/dup-presenter) · [**`media-dup-agent-roomba-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema).
 
 ## Что Roomba НИКОГДА не трогает
 
