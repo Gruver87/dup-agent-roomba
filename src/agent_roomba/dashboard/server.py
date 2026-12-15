@@ -517,7 +517,30 @@ def _purge_payload(body: dict) -> tuple[dict, int]:
             ignore_running_guard=ignore_guard or dry_run,
         )
     except PurgeError as exc:
-        return {"ok": False, "error": str(exc)}, 400
+        msg = str(exc)
+        # Fresh CI (esp. macOS) often has no pip/cache roots yet. Dry-run
+        # preview should still be 200 empty — not a hard refuse — while real
+        # deletes keep fail-closed PurgeError → 400.
+        if dry_run and (
+            "no validated catalog roots" in msg or "nothing on disk" in msg
+        ):
+            return {
+                "ok": True,
+                "dry_run": True,
+                "target_id": target,
+                "human": "0 B",
+                "bytes": 0,
+                "removed": ["nothing on disk (dry-run)"],
+                "errors": [],
+                "remove_mode": "none",
+                "used_vendor_cli": False,
+                "audit_path": None,
+                "partial": False,
+                "guard": guard,
+                "note_ru": "Превью — на диске пока нечего чистить.",
+                "note_en": "Preview — nothing on disk to clean yet.",
+            }, 200
+        return {"ok": False, "error": msg}, 400
     if result.dry_run:
         note_ru = "Превью — ничего не удалено."
         note_en = "Preview — nothing deleted."
