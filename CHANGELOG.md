@@ -4,6 +4,8 @@
 
 Target release: v0.5.14
 
+PyPI OIDC / Release run: https://github.com/Gruver87/dup-agent-roomba/actions/runs/49561867085
+
 - Master-prompt Stage 1 polish: README hero + never-touch list + SmartScreen note;
   Dashboard UI copy (Console → Dashboard; no ready=false/PASS chrome); safety
   details stay in `docs/SAFETY.md` / `docs/RESTORE.md`.
