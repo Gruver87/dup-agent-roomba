@@ -4,6 +4,8 @@
 
 Target release: v0.5.13
 
+PyPI OIDC / Release run: https://github.com/Gruver87/dup-agent-roomba/actions/runs/49560651468
+
 - **Product README (priority 2):** product language — what it does / what it does
   not touch / restore from Recycle Bin / why safe. Cinema / ready=false / PASS
   jargon off the main page.
