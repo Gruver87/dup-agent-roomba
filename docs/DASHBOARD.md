@@ -1,6 +1,6 @@
-# Agent Roomba console
+# Agent Roomba Dashboard
 
-Локальный веб-пульт: `agent-roomba-ui` / `agent-roomba dashboard` → http://127.0.0.1:8788/
+Локальный веб-пульт: `agent-roomba dashboard` / `agent-roomba-ui` → http://127.0.0.1:8788/
 
 | Русский | English |
 |---------|---------|
@@ -14,6 +14,6 @@
 4. Chrome: RU/EN/ES/PT/DE, dark/light/system, regular/compact, world clocks.
 5. **Scratch** — `~/.agent-roomba` (audit/history), не дерево исходников проекта.
 
-Зелёный Clean = подтверждённое действие по каталогу. Границы заявлений — [`LIMITS.md`](LIMITS.md).
+Зелёный Clean = подтверждённое действие по каталогу. Безопасность — [`SAFETY.md`](SAFETY.md).
 
-В CLI остаются: `mcp` (без удаления), тонкие флаги purge, сборка exe — [`ADVANCED_CLI.md`](ADVANCED_CLI.md).
+В CLI остаются: `mcp`, тонкие флаги purge, сборка exe — [`ADVANCED_CLI.md`](ADVANCED_CLI.md).

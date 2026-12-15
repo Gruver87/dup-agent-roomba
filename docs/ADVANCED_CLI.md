@@ -1,82 +1,89 @@
-# Advanced CLI — DUP Agent Roomba
+# Advanced CLI
 
-Команды и флаги, которых нет на главном экране README.
+Эти команды не нужны для базового использования. Они для узкоспециализированных задач.
 
-## history
+## `agent-roomba doctor`
 
-Сводка освобождённого места из локального audit-лога:
+Проверить окружение:
+
+```bash
+agent-roomba doctor
+```
+
+## `agent-roomba list`
+
+Показать список известных кэшей (catalog target ids):
+
+```bash
+agent-roomba list
+```
+
+## `agent-roomba models`
+
+Показать модели Ollama / Hugging Face (и partial blobs):
+
+```bash
+agent-roomba models
+```
+
+## `agent-roomba history --days 30`
+
+Показать историю удалений за 30 дней:
 
 ```bash
 agent-roomba history --days 30
 ```
 
-## worktrees
-
-Список / удаление git worktrees агентов:
+## `worktrees` / `projects` / `venvs`
 
 ```bash
 agent-roomba worktrees --root D:\path\to\repo
-agent-roomba worktrees --root D:\path\to\repo --remove PATH
-```
-
-## projects
-
-Поиск stale `node_modules` / `.venv` / `target` под корнями:
-
-```bash
 agent-roomba projects --root D:\DUP_Projects
-```
-
-## venvs
-
-Поиск venv и дублирования watch-пакетов:
-
-```bash
 agent-roomba venvs --root D:\DUP_Projects
 ```
 
-## purge — флаги
+## `purge` — флаги
 
 ```bash
 agent-roomba purge --dry-run TARGET
 agent-roomba purge --yes TARGET
 agent-roomba purge --yes TARGET --item MODEL_OR_BLOB_ID
-agent-roomba purge --yes TARGET --force-hard          # без Корзины
-agent-roomba purge --yes TARGET --no-vendor           # только path recycle
-agent-roomba purge --yes TARGET --allow-running-app   # если приложение может быть открыто
+agent-roomba purge --yes TARGET --force-hard
+agent-roomba purge --yes TARGET --no-vendor
+agent-roomba purge --yes TARGET --allow-running-app
 ```
 
-`TARGET` — id из `agent-roomba list` (каталог allow-list).
+`TARGET` — id из `agent-roomba list`.
 
-## scan — отчёт
+## `scan` — отчёт
 
 ```bash
 agent-roomba scan --reclaimable --min-mb 10 --md report.md
 ```
 
-## dashboard / console
+## Dashboard
 
 ```bash
 agent-roomba dashboard
 agent-roomba console          # alias
-agent-roomba dashboard --no-browser
+agent-roomba dashboard --no-open
 ```
 
-UI: http://127.0.0.1:8788/ — см. [`CONSOLE.md`](CONSOLE.md).
+UI: http://127.0.0.1:8788/ — см. [`DASHBOARD.md`](DASHBOARD.md).
 
 ## MCP
 
 ```bash
 agent-roomba mcp
+agent-roomba mcp --selftest
 ```
 
-Только `roomba_scan`, `roomba_models`, `roomba_purge_dry_run`, `roomba_clean_safe`. Удаления через MCP нет.
+Инструменты: `roomba_scan`, `roomba_purge_dry_run`, `roomba_clean` (`confirm: true` для удаления в корзину).  
+`agent-roomba models` остаётся в CLI; в MCP `tools/list` его нет.
 
-## Сборка .exe (Windows)
+## Сборка `.exe` (Windows)
 
 ```powershell
 .\scripts\build_exe.ps1
 # → dist\AgentRoomba.exe
 ```
-
-Один клик без установленного Python: `install.bat` / `Start-Agent-Roomba.bat`.

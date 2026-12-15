@@ -118,7 +118,15 @@ def _build_parser() -> argparse.ArgumentParser:
             help="Do not open a browser tab",
         )
 
-    sub.add_parser("mcp", help="Run MCP stdio server (scan/models/purge dry-run tools)")
+    mcp_p = sub.add_parser(
+        "mcp",
+        help="Run MCP stdio server (scan / purge dry-run / clean-with-confirm)",
+    )
+    mcp_p.add_argument(
+        "--selftest",
+        action="store_true",
+        help="Print tools/list surface check and exit (no stdio server)",
+    )
     return p
 
 
@@ -435,8 +443,10 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.cmd == "mcp":
-        from agent_roomba.mcp_server import run_stdio
+        from agent_roomba.mcp_server import run_stdio, selftest
 
+        if bool(getattr(args, "selftest", False)):
+            return selftest()
         return run_stdio()
 
     parser.error(f"unknown command: {args.cmd}")

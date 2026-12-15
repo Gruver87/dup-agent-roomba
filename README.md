@@ -5,55 +5,76 @@
 [![Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
 [![Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-gruver87-dup-agent-roomba?utm_source=badge)
 
-**Очисти локальный диск от AI-мусора (Ollama, Hugging Face, pip/npm-кэши, Docker build) — сначала dry-run, потом Корзина.**
+**Освободи место на диске от мусора AI/агентов: pip/uv/npm, HuggingFace, Ollama, Docker. Сначала покажет, что удалит, потом спросит. Без облака, без API-ключей, без аккаунтов. Windows-first.**
 
-Roomba — локальный очиститель для разработчиков AI-агентов. Каталог известных целей, без облака и без API-ключей. Windows-first.
+## Что делает
 
-## Что чистит
+- **Сканирует** кэши pip/uv/npm, HuggingFace, Ollama, Docker builder.
+- **Показывает**, сколько места можно освободить (типовой разработчик с Ollama + HuggingFace + Docker: ~15–40 ГБ).
+- **Dry-run по умолчанию**: сначала покажет, что удалит, потом спросит.
+- **Удаляет в корзину** (не безвозвратно). Восстановление из корзины — стандартное.
+- **Не трогает**: `.env`, `~/.ssh`, `~/.aws`, `*.pem`, `*.key`, рабочие файлы, конфиги.
 
-- **Модели и кэши** — Ollama, Hugging Face (включая partial blobs)
-- **Пакетные кэши** — pip, uv, npm, cargo и соседние каталожные цели
-- **Docker builder** — локальный prune через vendor CLI (WSL/remote — только отчёт)
-- **Хвосты агентов** — worktrees, venvs, stale `node_modules` (см. расширенный CLI)
+## Установка (Windows)
 
-## Установка
+### Вариант A — один клик (есть Python 3.11+)
+
+1. Дважды кликни `install.bat` в папке проекта.
+2. На рабочем столе появится **Agent Roomba**.
+3. Кликни ярлык → откроется http://127.0.0.1:8788/
+
+Или после установки: `Start-Agent-Roomba.bat`.
+
+### Вариант B — один `.exe` (Python на ПК не нужен)
+
+```powershell
+.\scripts\build_exe.ps1
+```
+
+Потом скопируй `dist\AgentRoomba.exe` куда угодно и запускай двойным кликом.
+
+### Вариант C — pip
 
 ```bash
 pip install dup-agent-roomba
-agent-roomba doctor
-```
-
-Windows без pip-ритуала:
-
-- **`install.bat`** → ярлык **Agent Roomba** на рабочем столе → http://127.0.0.1:8788/
-- или `.\scripts\build_exe.ps1` → `dist\AgentRoomba.exe`
-
-## Быстрый старт
-
-```bash
-agent-roomba doctor
-agent-roomba scan --reclaimable --min-mb 10
-agent-roomba purge --dry-run pip
 agent-roomba dashboard
 ```
 
-Пульт: RU/EN/ES/PT/DE · тема · часы · Open… · Scratch. Только localhost.  
-Скриншоты и UX — [`docs/CONSOLE.md`](docs/CONSOLE.md).
+## Быстрый старт (3 команды)
 
-| Русский | English |
-|---------|---------|
-| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
+```bash
+agent-roomba scan --reclaimable --min-mb 10
+agent-roomba purge --dry-run pip
+agent-roomba purge --yes pip
+```
 
-## Безопасность (коротко)
+## Что Roomba НЕ трогает
 
-| Правило | Поведение |
-|---------|-----------|
-| Каталог allow-list | Нет удаления произвольных путей |
-| Корзина по умолчанию | Постоянное удаление только с `--force-hard` |
-| MCP | Только scan / models / dry-run — **никогда не удаляет** |
-| Audit | `~/.agent-roomba/audit.jsonl` |
+- `.env`
+- `~/.ssh`
+- `~/.aws`
+- `*.pem`, `*.key`
+- Рабочие файлы и конфиги
 
-Подробности и границы — [`docs/LIMITS.md`](docs/LIMITS.md).
+## Как отменить удаление
+
+1. Открой корзину Windows.
+2. Найди файлы, удалённые Agent Roomba.
+3. Восстанови.
+
+Подробнее: [`docs/RESTORE.md`](docs/RESTORE.md).
+
+## Почему это безопасно
+
+- Catalog allow-list: нет удаления по произвольным путям.
+- Корзина по умолчанию: `--force-hard` для безвозвратного удаления.
+- Vendor adapters: `ollama rm`, `hf cache`, `pip/uv/npm`, `docker builder prune`.
+- Running-app guard: отказ/подтверждение, если приложение может быть открыто.
+- Credential deny: отказ от credential-подобных корней и пропуск credential-названных детей.
+- CSRF-защита: localhost only, Host allow-list, Origin/Referer exact match, `X-Roomba-Token`.
+- Audit: `~/.agent-roomba/audit.jsonl`.
+
+Подробнее: [`docs/SAFETY.md`](docs/SAFETY.md).
 
 ## MCP (Cursor / Claude Desktop)
 
@@ -68,28 +89,28 @@ agent-roomba dashboard
 }
 ```
 
-4 инструмента: `roomba_scan`, `roomba_models`, `roomba_purge_dry_run`, `roomba_clean_safe` (все dry-run / read-only).
+3 инструмента: `roomba_scan`, `roomba_purge_dry_run`, `roomba_clean` (нужен `confirm: true`).
 
 ## Ключевые CLI-команды
 
 | Команда | Что делает |
 |---------|------------|
-| `agent-roomba doctor` | Самопроверка каталога и адаптеров |
-| `agent-roomba list` | Список известных target id |
-| `agent-roomba scan` | Замер кэшей |
-| `agent-roomba models` | Инвентарь Ollama / HF |
-| `agent-roomba purge` | Очистка (без `--yes` — только dry-run) |
-| `agent-roomba dashboard` | Локальный веб-пульт |
-| `agent-roomba mcp` | MCP stdio-сервер |
+| `agent-roomba dashboard` | Открыть Dashboard |
+| `agent-roomba scan` | Сканировать кэши |
+| `agent-roomba purge --dry-run` | Показать, что удалит |
+| `agent-roomba purge --yes` | Удалить в корзину |
+| `agent-roomba history` | История удалений |
+| `agent-roomba mcp` | MCP-сервер |
 
-Остальное (`history`, `worktrees`, `projects`, `venvs`, флаги purge) — [`docs/ADVANCED_CLI.md`](docs/ADVANCED_CLI.md).
+Остальные команды (`doctor`, `list`, `models`) — [`docs/ADVANCED_CLI.md`](docs/ADVANCED_CLI.md).
 
 ## Документация
 
-- [`docs/CONSOLE.md`](docs/CONSOLE.md) — веб-пульт
-- [`docs/ADVANCED_CLI.md`](docs/ADVANCED_CLI.md) — расширенный CLI
-- [`docs/LIMITS.md`](docs/LIMITS.md) — границы и честность заявлений
-- Cinema-ролик (Presenter): [media-dup-agent-roomba-cinema](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema)
+- [`docs/DASHBOARD.md`](docs/DASHBOARD.md) — Dashboard
+- [`docs/SAFETY.md`](docs/SAFETY.md) — почему это безопасно
+- [`docs/RESTORE.md`](docs/RESTORE.md) — как отменить удаление
+- [`docs/ADVANCED_CLI.md`](docs/ADVANCED_CLI.md) — остальные CLI-команды
+- [`docs/MCP.md`](docs/MCP.md) — MCP-сервер
 
 ## Лицензия
 
