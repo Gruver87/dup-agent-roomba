@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.14] - 2026-12-15
+
+Target release: v0.5.14
+
+- Master-prompt Stage 1 polish: README hero + never-touch list + SmartScreen note;
+  Dashboard UI copy (Console → Dashboard; no ready=false/PASS chrome); safety
+  details stay in `docs/SAFETY.md` / `docs/RESTORE.md`.
+
 ## [0.5.13] - 2026-12-15
 
 Target release: v0.5.13

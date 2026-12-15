@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agent Roomba — console __ROOMBA_VERSION__</title>
+  <title>Agent Roomba — Dashboard __ROOMBA_VERSION__</title>
   <meta name="roomba-token" content="__ROOMBA_TOKEN__" />
   <meta name="google" content="notranslate" />
   <meta name="color-scheme" content="dark light" />
@@ -237,8 +237,8 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>Agent Roomba — <span data-i18n="title_console">консоль</span> <span id="verLabel" style="color:var(--muted);font-size:0.85rem">v__ROOMBA_VERSION__</span></h1>
-      <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно. ready всегда false.</div>
+      <h1>Agent Roomba — <span data-i18n="title_dashboard">Dashboard</span> <span id="verLabel" style="color:var(--muted);font-size:0.85rem">v__ROOMBA_VERSION__</span></h1>
+      <div class="sub" data-i18n="subtitle">Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно (сначала dry-run).</div>
       <div id="status" data-i18n="status_start">Старт…</div>
       <div id="pathRead" class="path-read">—</div>
       <div id="scratchLine" class="sub"></div>
@@ -247,7 +247,7 @@
     <div class="actions" style="flex-direction:column;align-items:flex-end;">
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
         <span id="clocks" class="clocks"></span>
-        <span id="healthPill" class="pill">ready=false</span>
+        <span id="healthPill" class="pill">localhost</span>
         <div class="seg lang-switch" role="group" aria-label="Language">
           <button type="button" data-lang="ru">RU</button>
           <button type="button" data-lang="en">EN</button>
@@ -344,15 +344,15 @@
     "use strict";
     var I18N = {
       ru: {
-        title_console: "консоль",
+        title_dashboard: "Dashboard",
         th_dark: "Тёмная", th_light: "Светлая", th_sys: "Система",
         den_reg: "Обычная", den_cmp: "Компакт",
         btn_help: "Инструкция", btn_open: "Открыть…", btn_scratch: "Scratch",
-        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak<ol><li><b>Открыть…</b> — папка (Windows dialog; POSIX — путь вручную). Purge всё равно только по каталогу.</li><li>Сканировать → зелёные Чистить (кэши) / просмотр моделей.</li><li>Scratch — ~/.agent-roomba, не DUP_Projects.</li></ol>",
-        subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно. ready всегда false.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · catalog allow-list · Recycle Bin<ol><li><b>Открыть…</b> — папка (Windows dialog; POSIX — путь вручную). Purge всё равно только по каталогу.</li><li>Сканировать → зелёные Чистить (кэши) / просмотр моделей.</li><li>Scratch — ~/.agent-roomba, не DUP_Projects.</li></ol>",
+        subtitle: "Кнопки сверху обновляют данные. Зелёные в таблице — чистить спокойно (сначала dry-run).",
         status_start: "Старт…",
         status_busy: "Работаю…",
-        status_ready: "Консоль · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        status_ready: "Dashboard · v__ROOMBA_VERSION__ · localhost",
         dlg_phrase_label: "Введите КОРЗИНА (удалит и не-AI файлы безвозвратно)",
         dlg_phrase_needed: "Нужна фраза подтверждения",
         dlg_modal_fail: "Диалог недоступен — действие отменено (fail-closed).",
@@ -445,7 +445,7 @@
         flash_recycle: "Смотрю Корзину Windows…",
         flash_preview: "Превью…",
         flash_clean: "Очистка…",
-        flash_ready: "Консоль v__ROOMBA_VERSION__. Сначала «Сканировать», потом зелёные «Чистить». ready=false.",
+        flash_ready: "Dashboard v__ROOMBA_VERSION__. Сначала «Сканировать», потом зелёные «Чистить».",
         flash_nothing: "Нечего подтверждать — выбери цель",
         flash_guard: "{msg} — жми «Да» ещё раз (форс)",
         flash_refuse: "Отказ: {msg}",
@@ -455,15 +455,15 @@
         note_done: "Готово"
       },
       en: {
-        title_console: "console",
+        title_dashboard: "Dashboard",
         th_dark: "Dark", th_light: "Light", th_sys: "System",
         den_reg: "Regular", den_cmp: "Compact",
         btn_help: "Help", btn_open: "Open…", btn_scratch: "Scratch",
-        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak<ol><li><b>Open…</b> — folder dialog on Windows; paste path on POSIX. Purge stays catalog allow-listed.</li><li>Scan → green Clean (caches) / review models.</li><li>Scratch — ~/.agent-roomba, not DUP_Projects.</li></ol>",
-        subtitle: "Top buttons refresh data. Green rows are safe to clean. ready always false.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · catalog allow-list · Recycle Bin<ol><li><b>Open…</b> — folder dialog on Windows; paste path on POSIX. Purge stays catalog allow-listed.</li><li>Scan → green Clean (caches) / review models.</li><li>Scratch — ~/.agent-roomba, not DUP_Projects.</li></ol>",
+        subtitle: "Top buttons refresh data. Green rows are safe to clean (dry-run first).",
         status_start: "Starting…",
         status_busy: "Working…",
-        status_ready: "Console · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        status_ready: "Dashboard · v__ROOMBA_VERSION__ · localhost",
         dlg_phrase_label: "Type RECYCLE or EMPTY (deletes non-AI files too, permanent)",
         dlg_phrase_needed: "Confirmation phrase required",
         dlg_modal_fail: "Dialog unavailable — action cancelled (fail-closed).",
@@ -556,7 +556,7 @@
         flash_recycle: "Checking Recycle Bin…",
         flash_preview: "Preview…",
         flash_clean: "Cleaning…",
-        flash_ready: "Console v__ROOMBA_VERSION__. Scan first, then green Clean. ready=false.",
+        flash_ready: "Dashboard v__ROOMBA_VERSION__. Scan first, then green Clean.",
         flash_nothing: "Nothing to confirm — pick a target",
         flash_guard: "{msg} — press Yes again (force)",
         flash_refuse: "Refused: {msg}",
@@ -566,37 +566,37 @@
         note_done: "Done"
       },
       es: {
-        title_console: "consola", subtitle: "Botones arriba actualizan datos. ready siempre false.",
+        title_dashboard: "Dashboard", subtitle: "Botones arriba actualizan datos. Primero dry-run.",
         status_start: "Inicio…", status_busy: "Trabajando…",
-        status_ready: "Consola · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        status_ready: "Dashboard · v__ROOMBA_VERSION__ · localhost",
         th_dark: "Oscuro", th_light: "Claro", th_sys: "Sistema", den_reg: "Normal", den_cmp: "Compacto",
         btn_help: "Ayuda", btn_open: "Abrir…", btn_scratch: "Scratch",
         btn_doctor: "Qué hay", btn_scan: "Escanear", btn_models: "Modelos",
         btn_history: "Historial", btn_recycle: "Papelera", btn_empty_recycle: "Vaciar papelera",
-        flash_ready: "Consola v__ROOMBA_VERSION__. Escanea primero. ready=false.",
-        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
+        flash_ready: "Dashboard v__ROOMBA_VERSION__. Escanea primero.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · catalog allow-list · Recycle Bin"
       },
       pt: {
-        title_console: "console", subtitle: "Botões no topo atualizam dados. ready sempre false.",
+        title_dashboard: "Dashboard", subtitle: "Botões no topo atualizam dados. Dry-run primeiro.",
         status_start: "Início…", status_busy: "Trabalhando…",
-        status_ready: "Console · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        status_ready: "Dashboard · v__ROOMBA_VERSION__ · localhost",
         th_dark: "Escuro", th_light: "Claro", th_sys: "Sistema", den_reg: "Normal", den_cmp: "Compacto",
         btn_help: "Ajuda", btn_open: "Abrir…", btn_scratch: "Scratch",
         btn_doctor: "O que há", btn_scan: "Escanear", btn_models: "Modelos",
         btn_history: "Histórico", btn_recycle: "Lixeira", btn_empty_recycle: "Esvaziar lixeira",
-        flash_ready: "Console v__ROOMBA_VERSION__. Escaneie primeiro. ready=false.",
-        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
+        flash_ready: "Dashboard v__ROOMBA_VERSION__. Escaneie primeiro.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · catalog allow-list · Recycle Bin"
       },
       de: {
-        title_console: "Konsole", subtitle: "Obere Buttons aktualisieren Daten. ready immer false.",
+        title_dashboard: "Dashboard", subtitle: "Obere Buttons aktualisieren Daten. Zuerst Dry-run.",
         status_start: "Start…", status_busy: "Arbeite…",
-        status_ready: "Konsole · v__ROOMBA_VERSION__ · ready=false · ≠ PASS",
+        status_ready: "Dashboard · v__ROOMBA_VERSION__ · localhost",
         th_dark: "Dunkel", th_light: "Hell", th_sys: "System", den_reg: "Normal", den_cmp: "Kompakt",
         btn_help: "Hilfe", btn_open: "Öffnen…", btn_scratch: "Scratch",
         btn_doctor: "Was da ist", btn_scan: "Scannen", btn_models: "Modelle",
         btn_history: "Verlauf", btn_recycle: "Papierkorb", btn_empty_recycle: "Papierkorb leeren",
-        flash_ready: "Konsole v__ROOMBA_VERSION__. Zuerst scannen. ready=false.",
-        help_html: "<strong>Agent Roomba</strong> — localhost · ready=false · never PASS · not soak"
+        flash_ready: "Dashboard v__ROOMBA_VERSION__. Zuerst scannen.",
+        help_html: "<strong>Agent Roomba</strong> — localhost · catalog allow-list · Recycle Bin"
       }
 
     };
@@ -644,7 +644,7 @@
         b.classList.toggle("active", on);
         b.classList.toggle("on", on);
       });
-      document.title = "Agent Roomba — " + t("title_console") + " __ROOMBA_VERSION__";
+      document.title = "Agent Roomba — " + t("title_dashboard") + " __ROOMBA_VERSION__";
       if (busyCount === 0) {
         document.getElementById("status").textContent = t("status_ready");
       }
@@ -1193,7 +1193,7 @@
     function refreshScratch() {
       api("/api/scratch").then(function (d) {
         document.getElementById("scratchLine").textContent =
-          "scratch: " + (d.audit_path || d.roomba_home || "—") + " · ready=false · ≠ PASS";
+          "scratch: " + (d.audit_path || d.roomba_home || "—");
         log(JSON.stringify(d));
       }).catch(function (e) { flash(e.message, true); });
     }
@@ -1203,7 +1203,7 @@
         if (pill) pill.textContent = "v" + (d.version || "") + " · ready=" + String(!!d.ready);
         if (d.scratch) {
           document.getElementById("scratchLine").textContent =
-            "scratch: " + (d.scratch.audit_path || d.scratch.roomba_home || "—") + " · ready=false";
+            "scratch: " + (d.scratch.audit_path || d.scratch.roomba_home || "—");
         }
       }).catch(function () {});
     }
@@ -1227,7 +1227,7 @@
     if (hp0) hp0.innerHTML = t("help_html");
 
     applyStaticI18n();
-    log("UI v__ROOMBA_VERSION__ · lang=" + lang + " · ready=false");
+    log("UI v__ROOMBA_VERSION__ · lang=" + lang);
     flash(t("flash_ready"));
     doctor();
     setTimeout(function () { history(); }, 500);
