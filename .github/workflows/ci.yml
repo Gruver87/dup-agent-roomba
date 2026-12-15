@@ -14,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pin macos-14: macos-latest (26) flake + empty pip cache broke purge dry-run.
-        os: [ubuntu-latest, windows-latest, macos-14]
+        # macos-14 unsupported on this org; purge dry-run fixed for empty caches.
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.12"]
         include:
           - os: ubuntu-latest
