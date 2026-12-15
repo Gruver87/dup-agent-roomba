@@ -13,6 +13,13 @@
 
 **Безопасная очистка диска от кэша локальных AI-моделей и dev-инструментов (Ollama, Hugging Face, pip, uv, npm, Docker). Dry-run по умолчанию; удаление в Корзину / Trash (`send2trash`). Без облака, без API-ключей. Windows · Linux · macOS.**
 
+### Cinema (Presenter)
+
+[![Watch Roomba cinema EN](https://raw.githubusercontent.com/Gruver87/dup-presenter/main/docs/media/dup-agent-roomba-cinema-en-thumb.jpg)](https://github.com/Gruver87/dup-presenter/releases/download/media-dup-agent-roomba-cinema/dup-agent-roomba-cinema-en.mp4)
+
+Flagship trailer (EN/RU, 1080p) — [`dup-presenter`](https://github.com/Gruver87/dup-presenter) · [**`media-dup-agent-roomba-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-agent-roomba-cinema).  
+**Honesty:** cleaning ≠ readiness / ≠ PASS. Dry-run first.
+
 ## Что Roomba НИКОГДА не трогает
 
 - `.env`
