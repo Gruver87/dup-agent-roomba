@@ -10,10 +10,12 @@ jobs:
   test:
     name: pytest (${{ matrix.os }} / ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Pin macos-14: macos-latest (26) flake + empty pip cache broke purge dry-run.
+        os: [ubuntu-latest, windows-latest, macos-14]
         python-version: ["3.12"]
         include:
           - os: ubuntu-latest

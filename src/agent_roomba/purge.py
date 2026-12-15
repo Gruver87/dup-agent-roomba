@@ -127,15 +127,29 @@ def purge_target(
     adapter = get_adapter(target_id) if use_adapter else None
     adapter_ready = adapter is not None and adapter.available()
 
-    # R02: adapter alone cannot bypass leaf/profile guards.
+    # R02: adapter alone cannot bypass leaf/profile guards on real deletes.
+    # Dry-run may still preview via adapter, or return an empty preview when
+    # nothing exists yet (fresh CI / clean machines — especially macOS runners).
     if not catalog_paths:
-        if target_id != "docker-builder":
+        if target_id == "docker-builder":
+            if not adapter_ready:
+                raise PurgeError(f"target {target_id!r}: nothing on disk to purge")
+        elif dry_run:
+            if not adapter_ready:
+                return PurgeResult(
+                    target_id=target_id,
+                    dry_run=True,
+                    paths=(),
+                    bytes_freed_or_would=0,
+                    removed=("nothing on disk (dry-run)",),
+                    errors=(),
+                    remove_mode="none",
+                )
+        else:
             raise PurgeError(
                 f"target {target_id!r}: no validated catalog roots on disk — refuse "
                 "(adapter cannot bypass leaf/profile guards)"
             )
-        if not adapter_ready:
-            raise PurgeError(f"target {target_id!r}: nothing on disk to purge")
 
     if catalog_paths:
         _guard_catalog_paths(target_id, catalog_paths, allowed_roots=allow_roots)

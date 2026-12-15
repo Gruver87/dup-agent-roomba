@@ -35,3 +35,15 @@ def test_purge_dry_run_ok():
     assert code == 200
     assert body["ok"] is True
     assert body["dry_run"] is True
+
+
+def test_purge_dry_run_ok_when_nothing_on_disk(monkeypatch):
+    """Fresh macOS CI often has no pip cache roots — dry-run must stay 200."""
+    import agent_roomba.purge as purge_mod
+
+    monkeypatch.setattr(purge_mod, "resolve_existing", lambda _t: [])
+    monkeypatch.setattr(purge_mod, "get_adapter", lambda _id: None)
+    body, code = _purge_payload({"target": "pip", "dry_run": True})
+    assert code == 200
+    assert body["ok"] is True
+    assert body["dry_run"] is True
