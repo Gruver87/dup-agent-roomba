@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.15] - 2026-12-15
+
+Target release: v0.5.15
+
+- Cross-platform Trash: status/empty on Linux (`gio`/XDG) and macOS (Finder);
+  Windows Recycle Bin unchanged; purge still via `send2trash`.
+- CI matrix: ubuntu + windows + macos; `install.sh` for POSIX.
+- README: Windows · Linux · macOS (no Windows-only hero).
+
 ## [0.5.14] - 2026-12-15
 
 Target release: v0.5.14
