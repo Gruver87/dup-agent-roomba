@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.12] - 2026-12-15
+
+Target release: v0.5.12
+
+- **Product README refactor:** clear product language on the main page; advanced
+  CLI → `docs/ADVANCED_CLI.md`; honesty/limits → `docs/LIMITS.md`; console docs
+  softened. Removed `docs/deliberation/` from the repo (local backup under
+  `%USERPROFILE%\roomba-deliberation`). MCP still 4 dry-run tools; no `src/`
+  behavior change. Distribution bump only — cleaning ≠ readiness grade.
+
 ## [0.5.11] - 2026-12-14
 
 Target release: v0.5.11
