@@ -5,7 +5,7 @@
 [![Glama](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-agent-roomba)
 [![Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-gruver87-dup-agent-roomba?utm_source=badge)
 
-**Безопасная очистка диска от кэша локальных AI-моделей и dev-инструментов (Ollama, Hugging Face, pip, uv, npm, Docker). Освобождает 15–40 ГБ в режиме Dry-run по умолчанию с удалением только в Корзину. Без облака, без API-ключей, без аккаунтов. Windows-first.**
+**Безопасная очистка диска от кэша локальных AI-моделей и dev-инструментов (Ollama, Hugging Face, pip, uv, npm, Docker). Dry-run по умолчанию; удаление в Корзину / Trash (`send2trash`). Без облака, без API-ключей. Windows · Linux · macOS.**
 
 ## Что Roomba НИКОГДА не трогает
 
@@ -20,32 +20,22 @@
 - **Сканирует** кэши pip/uv/npm, HuggingFace, Ollama, Docker builder.
 - **Показывает**, сколько места можно освободить.
 - **Dry-run по умолчанию** — сначала preview, потом подтверждение.
-- **Удаляет в Корзину** (не безвозвратно).
+- **Удаляет в Корзину / Trash** (не безвозвратно; `send2trash`).
 
-## Установка (Windows)
+## Установка
 
-### Вариант A — один клик (есть Python 3.11+)
-
-1. Дважды кликни `install.bat` в папке проекта.
-2. На рабочем столе появится **Agent Roomba**.
-3. Кликни ярлык → http://127.0.0.1:8788/
-
-Или: `Start-Agent-Roomba.bat`.
-
-### Вариант B — один `.exe`
-
-```powershell
-.\scripts\build_exe.ps1
-```
-
-Скопируй `dist\AgentRoomba.exe` куда угодно. Если Windows SmartScreen спросит «неизвестный издатель» — **Подробнее → Выполнить в любом случае** (unsigned build; сверяй SHA-256 релиза при желании).
-
-### Вариант C — pip
+### pip (Windows / Linux / macOS)
 
 ```bash
 pip install dup-agent-roomba
 agent-roomba dashboard
+# → http://127.0.0.1:8788/
 ```
+
+### Windows — один клик / exe
+
+1. Дважды кликни `install.bat` → ярлык **Agent Roomba**, или `Start-Agent-Roomba.bat`.
+2. Или: `.\scripts\build_exe.ps1` → `dist\AgentRoomba.exe` (SmartScreen: Подробнее → Выполнить в любом случае).
 
 ## Быстрый старт
 

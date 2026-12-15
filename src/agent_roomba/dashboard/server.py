@@ -522,7 +522,7 @@ def _purge_payload(body: dict) -> tuple[dict, int]:
         note_ru = "Превью — ничего не удалено."
         note_en = "Preview — nothing deleted."
     else:
-        note_ru = f"Готово · ~{result.human}. Обычно в Корзине Windows."
+        note_ru = f"Готово · ~{result.human}. Обычно в Корзине / Trash."
         note_en = f"Done · ~{result.human}. Usually in the Recycle Bin."
     if result.errors:
         note_ru += " Есть ошибки — смотри журнал."

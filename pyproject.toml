@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-agent-roomba"
-version = "0.5.14"
+version = "0.5.15"
 description = "Universal local cleaner for AI/agent disk junk — vendor adapters, Recycle Bin, MCP. No API keys."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,6 +27,9 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX",
+  "Operating System :: MacOS",
+  "Operating System :: MacOS :: MacOS X",
+
   "Programming Language :: Python :: 3",
   "Topic :: System :: Systems Administration",
 ]
