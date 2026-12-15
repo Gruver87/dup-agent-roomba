@@ -38,6 +38,10 @@ agent-roomba dashboard
 # → http://127.0.0.1:8788/
 ```
 
+| Русский | English |
+|---------|---------|
+| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
+
 ### Windows — один клик / exe
 
 1. Дважды кликни `install.bat` → ярлык **Agent Roomba**, или `Start-Agent-Roomba.bat`.
