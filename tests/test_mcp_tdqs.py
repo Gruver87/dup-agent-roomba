@@ -16,7 +16,10 @@ class TestMcpTdqs(unittest.TestCase):
     def test_tool_count_matches_specs(self) -> None:
         names = {t["name"] for t in TOOLS}
         self.assertEqual(names, set(TOOL_SPECS))
-        self.assertEqual(len(TOOLS), 4)
+        self.assertEqual(len(TOOLS), 3)
+        self.assertEqual(
+            names, {"roomba_scan", "roomba_purge_dry_run", "roomba_clean"}
+        )
 
     def test_every_tool_has_long_desc_and_annotations(self) -> None:
         for t in TOOLS:
@@ -26,8 +29,12 @@ class TestMcpTdqs(unittest.TestCase):
             for hint in ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"):
                 self.assertIsInstance(ann[hint], bool, f"{t['name']}.{hint}")
             self.assertTrue(ann.get("title"))
-            self.assertTrue(ann["readOnlyHint"], t["name"])
-            self.assertFalse(ann["destructiveHint"], t["name"])
+            if t["name"] == "roomba_clean":
+                self.assertFalse(ann["readOnlyHint"], t["name"])
+                self.assertTrue(ann["destructiveHint"], t["name"])
+            else:
+                self.assertTrue(ann["readOnlyHint"], t["name"])
+                self.assertFalse(ann["destructiveHint"], t["name"])
             for prop_name, prop in (t["inputSchema"].get("properties") or {}).items():
                 self.assertTrue(
                     str(prop.get("description") or "").strip(),

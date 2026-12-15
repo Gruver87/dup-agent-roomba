@@ -34,8 +34,11 @@ def test_models_payload_has_age_fields():
         assert "stale" in it or it.get("age_days") is None or True
 
 
-def test_mcp_clean_safe_tool_exists():
+def test_mcp_clean_tool_exists():
     names = {t["name"] for t in TOOLS}
-    assert "roomba_clean_safe" in names
-    out = _handle_tools_call("roomba_clean_safe", {"min_mb": 999999})
-    assert "content" in out
+    assert "roomba_clean" in names
+    assert "roomba_models" not in names
+    refused = _handle_tools_call("roomba_clean", {"target": "pip", "confirm": False})
+    assert "content" in refused
+    text = refused["content"][0]["text"]
+    assert "confirm=true" in text or "refused" in text.lower()

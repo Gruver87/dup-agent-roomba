@@ -1,4 +1,4 @@
-"""Minimal MCP stdio server — scan / models / purge dry-run only (fail-closed)."""
+"""Minimal MCP stdio server — scan / dry-run / clean-with-confirm (fail-closed)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from agent_roomba.scan import scan_all
 
 PROTOCOL = "2024-11-05"
 
-# Raw stubs; tools/list serves TDQS-enriched definitions (never deletes / never PASS).
+# Public tools/list surface (3). roomba_models handler kept for compatibility callers.
 _TOOLS_RAW = [
     {
         "name": "roomba_scan",
@@ -25,19 +25,6 @@ _TOOLS_RAW = [
                 "only": {"type": "array", "items": {"type": "string"}},
                 "min_mb": {"type": "number"},
                 "reclaimable": {"type": "boolean"},
-            },
-        },
-    },
-    {
-        "name": "roomba_models",
-        "description": "List Ollama / Hugging Face models and partial blobs.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "source": {
-                    "type": "string",
-                    "enum": ["all", "ollama", "huggingface"],
-                }
             },
         },
     },
@@ -54,21 +41,26 @@ _TOOLS_RAW = [
         },
     },
     {
-        "name": "roomba_clean_safe",
+        "name": "roomba_clean",
         "description": (
-            "Dry-run only: preview reclaimable low-risk catalog targets "
-            "(pip/uv/npm/cargo/… caches). Never deletes."
+            "Purge one catalog target to Recycle Bin. Requires confirm=true. "
+            "Never uses force-hard over MCP."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "min_mb": {"type": "number"},
+                "target": {"type": "string"},
+                "confirm": {"type": "boolean"},
+                "confirm_id": {"type": "string"},
+                "items": {"type": "array", "items": {"type": "string"}},
             },
+            "required": ["target", "confirm"],
         },
     },
 ]
 
 TOOLS = enrich_tools(_TOOLS_RAW)
+EXPECTED_TOOL_NAMES = ("roomba_scan", "roomba_purge_dry_run", "roomba_clean")
 
 
 def _ok_text(payload: Any) -> dict:
@@ -88,6 +80,7 @@ def _handle_tools_call(name: str, arguments: dict) -> dict:
         )
         return _ok_text(report.to_dict())
 
+    # Kept for older clients / tests; not listed in tools/list.
     if name == "roomba_models":
         source = arguments.get("source") or "all"
         sources = ("ollama", "huggingface") if source == "all" else (source,)
@@ -122,39 +115,102 @@ def _handle_tools_call(name: str, arguments: dict) -> dict:
         except PurgeError as exc:
             return _ok_text({"ok": False, "error": str(exc)})
 
-    if name == "roomba_clean_safe":
-        min_mb = float(arguments.get("min_mb") or 0)
-        report = scan_all(
-            min_bytes=int(min_mb * 1024 * 1024),
-            risks={"low"},
-            reclaimable_only=True,
-            parallel=4,
-        )
-        previews = []
-        for h in report.hits:
-            try:
-                result = purge_target(h.id, dry_run=True, confirm_yes=False)
-                previews.append(
-                    {
-                        "target_id": h.id,
-                        "human": result.human,
-                        "bytes": result.bytes_freed_or_would,
-                        "removed_sample": list(result.removed)[:5],
-                    }
-                )
-            except PurgeError as exc:
-                previews.append({"target_id": h.id, "error": str(exc)})
-        return _ok_text(
-            {
-                "ok": True,
-                "dry_run_only": True,
-                "human_reclaimable": report.human_reclaimable,
-                "previews": previews,
-                "note": "MCP never deletes — run CLI/dashboard with --yes to clean",
-            }
-        )
+    if name in ("roomba_clean", "roomba_clean_safe"):
+        # roomba_clean_safe alias: only preview when confirm is not true
+        target = arguments.get("target")
+        confirm = bool(arguments.get("confirm"))
+        if name == "roomba_clean_safe" and not target:
+            # legacy multi-target dry-run preview
+            min_mb = float(arguments.get("min_mb") or 0)
+            report = scan_all(
+                min_bytes=int(min_mb * 1024 * 1024),
+                risks={"low"},
+                reclaimable_only=True,
+                parallel=4,
+            )
+            previews = []
+            for h in report.hits:
+                try:
+                    result = purge_target(h.id, dry_run=True, confirm_yes=False)
+                    previews.append(
+                        {
+                            "target_id": h.id,
+                            "human": result.human,
+                            "bytes": result.bytes_freed_or_would,
+                            "removed_sample": list(result.removed)[:5],
+                        }
+                    )
+                except PurgeError as exc:
+                    previews.append({"target_id": h.id, "error": str(exc)})
+            return _ok_text(
+                {
+                    "ok": True,
+                    "dry_run_only": True,
+                    "human_reclaimable": report.human_reclaimable,
+                    "previews": previews,
+                    "note": "Deprecated alias. Use roomba_purge_dry_run / roomba_clean.",
+                }
+            )
+
+        if not target:
+            return _ok_text({"ok": False, "error": "target required"})
+        if not confirm:
+            return _ok_text(
+                {
+                    "ok": False,
+                    "error": "refused: set confirm=true to purge to Recycle Bin "
+                    "(or call roomba_purge_dry_run first)",
+                    "target": str(target),
+                }
+            )
+        try:
+            result = purge_target(
+                str(target),
+                dry_run=False,
+                confirm_yes=True,
+                confirm_id=arguments.get("confirm_id"),
+                item_ids=arguments.get("items"),
+                force_hard=False,
+            )
+            return _ok_text(
+                {
+                    "ok": True,
+                    "dry_run": False,
+                    "target_id": result.target_id,
+                    "human": result.human,
+                    "removed": list(result.removed),
+                    "partial": result.partial,
+                    "used_vendor_cli": result.used_vendor_cli,
+                    "remove_mode": result.remove_mode,
+                    "audit_path": result.audit_path,
+                }
+            )
+        except PurgeError as exc:
+            return _ok_text({"ok": False, "error": str(exc)})
 
     return _ok_text({"ok": False, "error": f"unknown tool: {name}"})
+
+
+def selftest() -> int:
+    names = [str(t.get("name") or "") for t in TOOLS]
+    if tuple(names) != EXPECTED_TOOL_NAMES:
+        sys.stderr.write(
+            f"mcp selftest FAIL: tools={names!r} expected={EXPECTED_TOOL_NAMES!r}\n"
+        )
+        return 1
+    errs = []
+    try:
+        from agent_roomba.mcp_tdqs import hygiene_errors
+
+        errs = hygiene_errors(TOOLS)
+    except Exception as exc:  # noqa: BLE001
+        sys.stderr.write(f"mcp selftest FAIL: hygiene import/run: {exc}\n")
+        return 1
+    if errs:
+        sys.stderr.write("mcp selftest FAIL:\n  " + "\n  ".join(errs) + "\n")
+        return 1
+    print(f"agent-roomba mcp --selftest OK ({len(TOOLS)} tools)")
+    return 0
 
 
 def _reply(msg_id: Any, result: dict) -> None:

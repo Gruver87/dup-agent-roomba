@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.13] - 2026-12-15
+
+Target release: v0.5.13
+
+- **Product README (priority 2):** product language — what it does / what it does
+  not touch / restore from Recycle Bin / why safe. Cinema / ready=false / PASS
+  jargon off the main page.
+- Docs: `docs/DASHBOARD.md` (from CONSOLE), `docs/SAFETY.md`, `docs/RESTORE.md`,
+  `docs/MCP.md`, `docs/ADVANCED_CLI.md`.
+- **MCP surface = 3 tools:** `roomba_scan`, `roomba_purge_dry_run`, `roomba_clean`
+  (requires `confirm: true`; Recycle Bin only). `roomba_models` stays CLI-only.
+  `agent-roomba mcp --selftest` checks the surface.
+
+## [0.5.12] - 2026-12-15
+
+Target release: v0.5.12
+
+- First product-README pass + removed `docs/deliberation/` (backup under
+  `%USERPROFILE%\roomba-deliberation`). Superseded by 0.5.13 MCP/docs alignment.
+
 ## [0.5.11] - 2026-12-14
 
 Target release: v0.5.11
