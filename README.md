@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://github.com/Gruver87/dup-agent-roomba">
+    <img src="https://raw.githubusercontent.com/Gruver87/Gruver87/main/assets/card-dup-agent-roomba.png" alt="dup-agent-roomba — Universal Local Cleaner for AI Disk Junk" width="880" />
+  </a>
+</p>
+
 # DUP Agent Roomba
 
 [![CI](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-agent-roomba/actions/workflows/ci.yml)
